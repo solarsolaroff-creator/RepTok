@@ -27,7 +27,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         VerticalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = 0
+            beyondBoundsPageCount = 0
         ) { page ->
             VideoPage(
                 video = videos[page],
