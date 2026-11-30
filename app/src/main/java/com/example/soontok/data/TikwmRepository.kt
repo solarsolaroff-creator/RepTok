@@ -19,16 +19,18 @@ object TikwmRepository {
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
-    private val backendUrl get() = BuildConfig.REPTOK_BACKEND_URL.trim().removeSuffix("/")
-    private val backendKey get() = BuildConfig.REPTOK_API_KEY.trim()
+    private val backendUrl get() = BuildConfig.SOONTOK_BACKEND_URL.trim().removeSuffix("/")
+    private val backendKey get() = BuildConfig.SOONTOK_API_KEY.trim()
     private val tikwmKey get() = BuildConfig.TIKWM_API_KEY.trim()
+    private val rapidApiKey get() = BuildConfig.RAPIDAPI_KEY.trim()
+    private val rapidApiHost get() = BuildConfig.RAPIDAPI_HOST.trim()
 
     suspend fun fetchFeed(region: String = "US", count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
         val pb = if (ModSettings.usePocketBase) runCatching { PocketBaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() } else null
         pb ?: if (ModSettings.useBackend) {
-            runCatching { fetchFeedFromBackend(region, count) }.getOrElse { fetchFeedFromTikwm(region, count) }
+            runCatching { fetchFeedFromBackend(region, count) }.getOrElse { fetchFeedFromTikwmOrRapid(region, count) }
         } else {
-            fetchFeedFromTikwm(region, count)
+            fetchFeedFromTikwmOrRapid(region, count)
         }
     }
 
@@ -102,6 +104,38 @@ object TikwmRepository {
             val raw = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) error("HTTP ${resp.code}")
             return JSONObject(raw)
+        }
+    }
+
+    private fun fetchFeedFromTikwmOrRapid(region: String, count: Int): List<Video> {
+        return runCatching { fetchFeedFromTikwm(region, count) }.getOrElse {
+            fetchFeedFromRapidApi(region, count)
+        }
+    }
+
+    private fun fetchFeedFromRapidApi(region: String, count: Int): List<Video> {
+        if (rapidApiKey.isBlank() || rapidApiHost.isBlank()) error("RapidAPI not configured")
+        val url = "https://$rapidApiHost/feed?region=${enc(region)}&count=$count"
+        val req = Request.Builder().url(url).get()
+            .header("Accept", "application/json")
+            .header("X-RapidAPI-Key", rapidApiKey)
+            .header("X-RapidAPI-Host", rapidApiHost)
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val json = JSONObject(raw)
+            // try common shapes
+            val data = json.optJSONArray("data") ?: json.optJSONObject("data")?.optJSONArray("videos") ?: json.optJSONArray("videos") ?: json.optJSONArray("items")
+            if (data != null) {
+                val out = mutableListOf<Video>()
+                for (i in 0 until data.length()) {
+                    val item = data.optJSONObject(i) ?: continue
+                    mapVideo(item)?.let { out.add(it) }
+                }
+                if (out.isNotEmpty()) return out
+            }
+            return parseFeed(json)
         }
     }
 
