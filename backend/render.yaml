@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: reptok-backend
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: "python server.py"
+    envVars:
+      - key: REPTOK_ADMIN_TOKEN
+        generateValue: true
