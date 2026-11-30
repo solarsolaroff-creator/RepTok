@@ -10,8 +10,8 @@ val localProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 val tikwmApiKey = (localProps.getProperty("TIKWM_API_KEY") ?: System.getenv("TIKWM_API_KEY") ?: "").trim()
-val soontokBackendUrl = (localProps.getProperty("REPTOK_BACKEND_URL") ?: System.getenv("REPTOK_BACKEND_URL") ?: "http://127.0.0.1:8080").trim().removeSuffix("/")
-val soontokApiKey = (localProps.getProperty("REPTOK_API_KEY") ?: System.getenv("REPTOK_API_KEY") ?: "").trim()
+val soontokBackendUrl = (localProps.getProperty("SOONTOK_BACKEND_URL") ?: localProps.getProperty("REPTOK_BACKEND_URL") ?: System.getenv("SOONTOK_BACKEND_URL") ?: System.getenv("REPTOK_BACKEND_URL") ?: "http://127.0.0.1:8080").trim().removeSuffix("/")
+val soontokApiKey = (localProps.getProperty("SOONTOK_API_KEY") ?: localProps.getProperty("REPTOK_API_KEY") ?: System.getenv("SOONTOK_API_KEY") ?: System.getenv("REPTOK_API_KEY") ?: "").trim()
 val pocketbaseUrl = (localProps.getProperty("POCKETBASE_URL") ?: System.getenv("POCKETBASE_URL") ?: "http://127.0.0.1:8090").trim().removeSuffix("/")
 val rapidApiKey = (localProps.getProperty("RAPIDAPI_KEY") ?: System.getenv("RAPIDAPI_KEY") ?: "").trim()
 val rapidApiHost = (localProps.getProperty("RAPIDAPI_HOST") ?: System.getenv("RAPIDAPI_HOST") ?: "").trim()
@@ -28,8 +28,8 @@ android {
         versionName = "1.0.0"
 
         buildConfigField("String", "TIKWM_API_KEY", "\"${tikwmApiKey}\"")
-        buildConfigField("String", "REPTOK_BACKEND_URL", "\"${soontokBackendUrl}\"")
-        buildConfigField("String", "REPTOK_API_KEY", "\"${soontokApiKey}\"")
+        buildConfigField("String", "SOONTOK_BACKEND_URL", "\"${soontokBackendUrl}\"")
+        buildConfigField("String", "SOONTOK_API_KEY", "\"${soontokApiKey}\"")
         buildConfigField("String", "POCKETBASE_URL", "\"${pocketbaseUrl}\"")
         buildConfigField("String", "RAPIDAPI_KEY", "\"${rapidApiKey}\"")
         buildConfigField("String", "RAPIDAPI_HOST", "\"${rapidApiHost}\"")
