@@ -1,4 +1,4 @@
-# RepTok
+# SoonTok
 
 Прототип TikTok-клиента (**Replit + TikTok**)  в стиле **Material You** (Material 3), написанный на **Kotlin** с использованием **Android SDK** и **Jetpack Compose**.
 
@@ -21,12 +21,12 @@
 ## Структура проекта
 
 ```text
-reptok/
+soontok/
 ├── app/
 │   ├── build.gradle.kts
 │   └── src/main/
 │       ├── AndroidManifest.xml
-│       ├── java/com/example/reptok/
+│       ├── java/com/example/soontok/
 │       │   ├── MainActivity.kt
 │       │   ├── data/MockData.kt
 │       │   ├── model/Video.kt
@@ -50,7 +50,7 @@ reptok/
 
 ## Сборка
 
-1. Откройте папку `reptok` в Android Studio.
+1. Откройте папку `soontok` в Android Studio.
 2. Убедитесь, что установлен Android SDK (compileSdk 34) и JDK 17.
 3. Выполните синхронизацию Gradle и запустите конфигурацию `app`.
 

@@ -1,4 +1,4 @@
-package com.example.reptok
+package com.example.soontok
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,28 +23,28 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.reptok.ui.navigation.AppDestination
-import com.example.reptok.ui.screens.DiscoverScreen
-import com.example.reptok.ui.screens.HomeScreen
-import com.example.reptok.ui.screens.InboxScreen
-import com.example.reptok.ui.screens.ProfileScreen
-import com.example.reptok.ui.screens.SettingsScreen
-import com.example.reptok.ui.theme.RepTokTheme
+import com.example.soontok.ui.navigation.AppDestination
+import com.example.soontok.ui.screens.DiscoverScreen
+import com.example.soontok.ui.screens.HomeScreen
+import com.example.soontok.ui.screens.InboxScreen
+import com.example.soontok.ui.screens.ProfileScreen
+import com.example.soontok.ui.screens.SettingsScreen
+import com.example.soontok.ui.theme.SoonTokTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            RepTokTheme {
-                RepTokApp()
+            SoonTokTheme {
+                SoonTokApp()
             }
         }
     }
 }
 
 @Composable
-fun RepTokApp() {
+fun SoonTokApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination

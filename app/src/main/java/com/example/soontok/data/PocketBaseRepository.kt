@@ -1,9 +1,9 @@
-package com.example.reptok.data
+package com.example.soontok.data
 
-import com.example.reptok.BuildConfig
-import com.example.reptok.model.Comment
-import com.example.reptok.model.User
-import com.example.reptok.model.Video
+import com.example.soontok.BuildConfig
+import com.example.soontok.model.Comment
+import com.example.soontok.model.User
+import com.example.soontok.model.Video
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient

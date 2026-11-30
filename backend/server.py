@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "data" / "reptok.db"
+DB_PATH = BASE_DIR / "data" / "soontok.db"
 UPLOAD_DIR = BASE_DIR / "data" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 TIKWM_BASE = "https://www.tikwm.com/api"
@@ -128,7 +128,7 @@ def create_key(label, ttl_days):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "RepTokBackend/0.1"
+    server_version = "SoonTokBackend/0.1"
 
     def _send(self, status, obj):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -150,14 +150,14 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/health":
-            return self._send(200, {"ok": True, "service": "reptok-backend"})
+            return self._send(200, {"ok": True, "service": "soontok-backend"})
 
         if path in ("/", "/test.html"):
             html = """<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RepTok API Test</title>
+<title>SoonTok API Test</title>
 <style>body{font-family:system-ui;margin:20px;background:#111;color:#eee}input,button,textarea{font:inherit}input,textarea{width:100%;padding:10px;margin:6px 0;background:#222;color:#eee;border:1px solid #444;border-radius:8px}button{padding:10px 14px;border:0;border-radius:8px;background:#7c5cff;color:#fff;cursor:pointer}pre{white-space:pre-wrap;background:#1a1a1a;padding:12px;border-radius:8px;overflow:auto}</style>
-<h2>RepTok API Test</h2>
+<h2>SoonTok API Test</h2>
 <label>API Key</label><input id="key" value="9d7247951a09df7bbbb9573aa9e07a7121c1c4903b49844f">
 <label>Endpoint</label><input id="url" value="/v1/feed?count=2">
 <button onclick="run()">Запрос</button>
@@ -300,7 +300,7 @@ if __name__ == "__main__":
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "8080"))
     server = ThreadingHTTPServer((host, port), Handler)
-    print(f"RepTok backend listening on http://{host}:{port}")
+    print(f"SoonTok backend listening on http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

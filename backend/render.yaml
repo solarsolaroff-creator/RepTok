@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: reptok-backend
+    name: soontok-backend
     runtime: python
     plan: free
     buildCommand: "true"

@@ -1,4 +1,4 @@
-package com.example.reptok.data
+package com.example.soontok.data
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

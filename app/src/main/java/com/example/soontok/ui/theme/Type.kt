@@ -1,4 +1,4 @@
-package com.example.reptok.ui.theme
+package com.example.soontok.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

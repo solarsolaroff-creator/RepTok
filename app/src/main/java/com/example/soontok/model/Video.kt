@@ -1,4 +1,4 @@
-package com.example.reptok.model
+package com.example.soontok.model
 
 data class Video(
     val id: String,

@@ -1,4 +1,4 @@
-package com.example.reptok.ui.components
+package com.example.soontok.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,10 +35,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.reptok.data.TikwmRepository
-import com.example.reptok.model.Comment
-import com.example.reptok.model.User
-import com.example.reptok.model.Video
+import com.example.soontok.data.TikwmRepository
+import com.example.soontok.model.Comment
+import com.example.soontok.model.User
+import com.example.soontok.model.Video
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

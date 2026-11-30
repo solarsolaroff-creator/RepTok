@@ -1,4 +1,4 @@
-package com.example.reptok.ui.screens
+package com.example.soontok.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -20,10 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.reptok.data.MockData
-import com.example.reptok.data.TikwmRepository
-import com.example.reptok.model.Video
-import com.example.reptok.ui.components.VideoPage
+import com.example.soontok.data.MockData
+import com.example.soontok.data.TikwmRepository
+import com.example.soontok.model.Video
+import com.example.soontok.ui.components.VideoPage
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

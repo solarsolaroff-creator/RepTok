@@ -1,4 +1,4 @@
-package com.example.reptok.ui.components
+package com.example.soontok.ui.components
 
 import android.view.ViewGroup
 import androidx.compose.animation.animateColorAsState
@@ -52,8 +52,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
-import com.example.reptok.data.ModSettings
-import com.example.reptok.model.Video
+import com.example.soontok.data.ModSettings
+import com.example.soontok.model.Video
 
 @Composable
 fun VideoPage(

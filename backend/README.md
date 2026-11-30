@@ -1,4 +1,4 @@
-# RepTok Backend
+# SoonTok Backend
 
 Мини-бэкенд на Python stdlib (без зависимостей).
 

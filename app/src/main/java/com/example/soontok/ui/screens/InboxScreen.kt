@@ -1,4 +1,4 @@
-package com.example.reptok.ui.screens
+package com.example.soontok.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.reptok.data.MockData
+import com.example.soontok.data.MockData
 
 @Composable
 fun InboxScreen(modifier: Modifier = Modifier) {

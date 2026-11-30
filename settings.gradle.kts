@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RepTok"
+rootProject.name = "SoonTok"
 include(":app")

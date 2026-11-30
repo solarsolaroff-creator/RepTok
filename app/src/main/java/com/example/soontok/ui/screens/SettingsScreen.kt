@@ -1,4 +1,4 @@
-package com.example.reptok.ui.screens
+package com.example.soontok.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.reptok.data.ModSettings
+import com.example.soontok.data.ModSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +56,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             item { SwitchRow("Скрывать Live", "Не показывать прямые эфиры", ModSettings.hideLive) { ModSettings.hideLive = it } }
             item { SwitchRow("Показывать регион", "Отображать регион видео/автора", ModSettings.showRegion) { ModSettings.showRegion = it } }
             item { SwitchRow("Обход гео-блоков", "Пытаться загружать недоступный контент", ModSettings.bypassGeoBlock) { ModSettings.bypassGeoBlock = it } }
-            item { SwitchRow("Использовать бэкенд", "Подключаться к RepTok backend", ModSettings.useBackend) { ModSettings.useBackend = it } }
+            item { SwitchRow("Использовать бэкенд", "Подключаться к SoonTok backend", ModSettings.useBackend) { ModSettings.useBackend = it } }
             item { SwitchRow("Использовать PocketBase", "Подключаться к PocketBase", ModSettings.usePocketBase) { ModSettings.usePocketBase = it } }
             item { SwitchRow("Режим разработчика", "Показать отладочную информацию", ModSettings.developerMode) { ModSettings.developerMode = it } }
 
@@ -77,7 +77,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             item { NavRow("Экономия трафика", "Меньше данных при просмотре") }
 
             item { SectionTitle("О приложении") }
-            item { NavRow("RepTok", "Material You TikTok-клиент") }
+            item { NavRow("SoonTok", "Material You TikTok-клиент") }
             item { NavRow("Лицензия", "MIT") }
             item { Spacer(Modifier.padding(bottom = 24.dp)) }
         }

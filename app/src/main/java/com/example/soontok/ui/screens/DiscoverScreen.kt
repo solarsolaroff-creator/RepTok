@@ -1,4 +1,4 @@
-package com.example.reptok.ui.screens
+package com.example.soontok.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,9 +35,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.reptok.data.MockData
-import com.example.reptok.data.TikwmRepository
-import com.example.reptok.model.Video
+import com.example.soontok.data.MockData
+import com.example.soontok.data.TikwmRepository
+import com.example.soontok.model.Video
 import kotlinx.coroutines.delay
 
 @Composable
@@ -88,7 +88,7 @@ fun DiscoverScreen(modifier: Modifier = Modifier) {
                     .padding(16.dp)
             ) {
                 Column {
-                    Text("RepTok Mod", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("SoonTok Mod", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text("Открывай настройки мода, смотри ленту без ограничений и тестируй новые функции.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
