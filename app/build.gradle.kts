@@ -15,6 +15,8 @@ val soontokApiKey = (localProps.getProperty("SOONTOK_API_KEY") ?: localProps.get
 val pocketbaseUrl = (localProps.getProperty("POCKETBASE_URL") ?: System.getenv("POCKETBASE_URL") ?: "http://127.0.0.1:8090").trim().removeSuffix("/")
 val rapidApiKey = (localProps.getProperty("RAPIDAPI_KEY") ?: System.getenv("RAPIDAPI_KEY") ?: "").trim()
 val rapidApiHost = (localProps.getProperty("RAPIDAPI_HOST") ?: System.getenv("RAPIDAPI_HOST") ?: "").trim()
+val supabaseUrl = (localProps.getProperty("SUPABASE_URL") ?: System.getenv("SUPABASE_URL") ?: "").trim().removeSuffix("/")
+val supabaseAnonKey = (localProps.getProperty("SUPABASE_ANON_KEY") ?: System.getenv("SUPABASE_ANON_KEY") ?: "").trim()
 
 android {
     namespace = "com.example.soontok"
@@ -33,6 +35,8 @@ android {
         buildConfigField("String", "POCKETBASE_URL", "\"${pocketbaseUrl}\"")
         buildConfigField("String", "RAPIDAPI_KEY", "\"${rapidApiKey}\"")
         buildConfigField("String", "RAPIDAPI_HOST", "\"${rapidApiHost}\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${supabaseUrl}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\"")
 
         vectorDrawables {
             useSupportLibrary = true

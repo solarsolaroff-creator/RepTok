@@ -26,8 +26,8 @@ object TikwmRepository {
     private val rapidApiHost get() = BuildConfig.RAPIDAPI_HOST.trim()
 
     suspend fun fetchFeed(region: String = "US", count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
-        val rapid = if (rapidApiKey.isNotBlank() && rapidApiHost.isNotBlank()) runCatching { fetchFeedFromRapidApi(region, count) }.getOrNull()?.takeIf { it.isNotEmpty() } else null
-        rapid
+        runCatching { SupabaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?: if (rapidApiKey.isNotBlank() && rapidApiHost.isNotBlank()) runCatching { fetchFeedFromRapidApi(region, count) }.getOrNull()?.takeIf { it.isNotEmpty() } else null
             ?: if (ModSettings.usePocketBase) runCatching { PocketBaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() } else null
             ?: if (ModSettings.useBackend) {
                 runCatching { fetchFeedFromBackend(region, count) }.getOrElse { fetchFeedFromTikwm(region, count) }
