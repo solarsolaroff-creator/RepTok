@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -47,9 +48,18 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
             .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
-            IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Default.Settings, contentDescription = "Настройки")
+        Box(modifier = Modifier.fillMaxWidth().height(180.dp)) {
+            AsyncImage(
+                model = "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200",
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, MaterialTheme.colorScheme.background.copy(alpha = 0.55f)))))
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = androidx.compose.ui.graphics.Color.White)
+                }
             }
         }
         AsyncImage(
@@ -57,10 +67,12 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
             contentDescription = user.displayName,
             contentScale = ContentScale.Crop,
             modifier = Modifier
+                .offset(y = (-48).dp)
                 .size(96.dp)
                 .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.background)
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height((-24).dp))
         Text(
             text = user.displayName,
             style = MaterialTheme.typography.headlineSmall,
