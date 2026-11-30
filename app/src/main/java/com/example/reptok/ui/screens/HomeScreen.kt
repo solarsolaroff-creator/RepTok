@@ -6,33 +6,55 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.reptok.data.MockData
+import com.example.reptok.data.TikwmRepository
+import com.example.reptok.model.Video
 import com.example.reptok.ui.components.VideoPage
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
-    val videos = MockData.videos
-    val pagerState = rememberPagerState(pageCount = { videos.size })
+    var videos by remember { mutableStateOf<List<Video>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        videos = runCatching { TikwmRepository.fetchFeed(region = "US", count = 10) }
+            .getOrElse { MockData.videos }
+            .ifEmpty { MockData.videos }
+        loading = false
+    }
+
+    val pagerState = rememberPagerState(pageCount = { videos.size.coerceAtLeast(1) })
 
     Box(modifier = modifier.fillMaxSize()) {
-        VerticalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            beyondBoundsPageCount = 0
-        ) { page ->
-            VideoPage(
-                video = videos[page],
-                isActive = pagerState.settledPage == page
-            )
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        } else {
+            VerticalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondBoundsPageCount = 0
+            ) { page ->
+                val video = videos.getOrNull(page) ?: return@VerticalPager
+                VideoPage(
+                    video = video,
+                    isActive = pagerState.settledPage == page
+                )
+            }
         }
 
         Text(

@@ -32,6 +32,8 @@ jobs:
           gradle-version: "8.7"
 
       - name: Build debug APK
+        env:
+          TIKWM_API_KEY: ${{ secrets.TIKWM_API_KEY }}
         run: gradle :app:assembleDebug
 
       - name: Upload APK
