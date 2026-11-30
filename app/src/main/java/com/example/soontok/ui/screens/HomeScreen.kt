@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.soontok.data.MockData
+import com.example.soontok.data.ModSettings
 import com.example.soontok.data.TikwmRepository
 import com.example.soontok.model.Video
 import com.example.soontok.ui.components.VideoPage
@@ -31,8 +32,8 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     var videos by remember { mutableStateOf<List<Video>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
-        videos = runCatching { TikwmRepository.fetchFeed(region = "US", count = 10) }
+    LaunchedEffect(ModSettings.region) {
+        videos = runCatching { TikwmRepository.fetchFeed(region = ModSettings.region, count = 10) }
             .getOrElse { MockData.videos }
             .ifEmpty { MockData.videos }
         loading = false
