@@ -28,6 +28,7 @@ import com.example.reptok.ui.screens.DiscoverScreen
 import com.example.reptok.ui.screens.HomeScreen
 import com.example.reptok.ui.screens.InboxScreen
 import com.example.reptok.ui.screens.ProfileScreen
+import com.example.reptok.ui.screens.SettingsScreen
 import com.example.reptok.ui.theme.RepTokTheme
 
 class MainActivity : ComponentActivity() {
@@ -87,7 +88,8 @@ fun RepTokApp() {
             composable(AppDestination.Discover.route) { DiscoverScreen() }
             composable(AppDestination.Create.route) { CreateScreen() }
             composable(AppDestination.Inbox.route) { InboxScreen() }
-            composable(AppDestination.Profile.route) { ProfileScreen() }
+            composable(AppDestination.Profile.route) { ProfileScreen(onOpenSettings = { navController.navigate("settings") }) }
+            composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }

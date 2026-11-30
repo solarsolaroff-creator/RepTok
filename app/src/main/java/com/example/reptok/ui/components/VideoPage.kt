@@ -52,6 +52,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.example.reptok.data.ModSettings
 import com.example.reptok.model.Video
 
 @Composable
@@ -74,7 +75,7 @@ fun VideoPage(
     }
 
     DisposableEffect(isActive, exoPlayer) {
-        exoPlayer.playWhenReady = isActive
+        exoPlayer.playWhenReady = isActive && ModSettings.autoPlay
         onDispose {
             exoPlayer.playWhenReady = false
         }
