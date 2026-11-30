@@ -23,9 +23,10 @@ object TikwmRepository {
     private val tikwmKey get() = BuildConfig.TIKWM_API_KEY.trim()
 
     suspend fun fetchFeed(region: String = "US", count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
-        runCatching { fetchFeedFromBackend(region, count) }.getOrElse {
-            fetchFeedFromTikwm(region, count)
-        }
+        runCatching { PocketBaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?: runCatching { fetchFeedFromBackend(region, count) }.getOrElse {
+                fetchFeedFromTikwm(region, count)
+            }
     }
 
     suspend fun searchVideos(query: String, cursor: Int = 0, count: Int = 10): List<Video> = withContext(Dispatchers.IO) {

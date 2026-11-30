@@ -12,6 +12,7 @@ val localProps = Properties().apply {
 val tikwmApiKey = (localProps.getProperty("TIKWM_API_KEY") ?: System.getenv("TIKWM_API_KEY") ?: "").trim()
 val reptokBackendUrl = (localProps.getProperty("REPTOK_BACKEND_URL") ?: System.getenv("REPTOK_BACKEND_URL") ?: "http://127.0.0.1:8080").trim().removeSuffix("/")
 val reptokApiKey = (localProps.getProperty("REPTOK_API_KEY") ?: System.getenv("REPTOK_API_KEY") ?: "").trim()
+val pocketbaseUrl = (localProps.getProperty("POCKETBASE_URL") ?: System.getenv("POCKETBASE_URL") ?: "http://127.0.0.1:8090").trim().removeSuffix("/")
 
 android {
     namespace = "com.example.reptok"
@@ -27,6 +28,7 @@ android {
         buildConfigField("String", "TIKWM_API_KEY", "\"${tikwmApiKey}\"")
         buildConfigField("String", "REPTOK_BACKEND_URL", "\"${reptokBackendUrl}\"")
         buildConfigField("String", "REPTOK_API_KEY", "\"${reptokApiKey}\"")
+        buildConfigField("String", "POCKETBASE_URL", "\"${pocketbaseUrl}\"")
 
         vectorDrawables {
             useSupportLibrary = true
