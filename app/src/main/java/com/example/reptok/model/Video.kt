@@ -29,3 +29,10 @@ data class MessagePreview(
     val time: String,
     val unread: Boolean = false
 )
+
+data class Comment(
+    val id: String,
+    val user: User,
+    val text: String,
+    val likes: String
+)

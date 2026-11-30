@@ -1,6 +1,7 @@
 package com.example.reptok.data
 
 import com.example.reptok.BuildConfig
+import com.example.reptok.model.Comment
 import com.example.reptok.model.User
 import com.example.reptok.model.Video
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +10,7 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 object TikwmRepository {
@@ -16,63 +18,167 @@ object TikwmRepository {
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    private val backendUrl get() = BuildConfig.REPTOK_BACKEND_URL.trim().removeSuffix("/")
+    private val backendKey get() = BuildConfig.REPTOK_API_KEY.trim()
+    private val tikwmKey get() = BuildConfig.TIKWM_API_KEY.trim()
+
     suspend fun fetchFeed(region: String = "US", count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
-        val bodyBuilder = FormBody.Builder()
-            .add("region", region)
-            .add("count", count.toString())
-        val key = BuildConfig.TIKWM_API_KEY
-        if (key.isNotBlank()) bodyBuilder.add("key", key)
+        runCatching { fetchFeedFromBackend(region, count) }.getOrElse {
+            fetchFeedFromTikwm(region, count)
+        }
+    }
 
-        val request = Request.Builder()
-            .url("https://www.tikwm.com/api/feed/list")
-            .post(bodyBuilder.build())
+    suspend fun searchVideos(query: String, cursor: Int = 0, count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
+        runCatching { searchFromBackend(query, cursor, count) }.getOrElse {
+            searchFromTikwm(query, cursor, count)
+        }
+    }
+
+    suspend fun fetchComments(videoUrl: String, cursor: Int = 0, count: Int = 20): List<Comment> = withContext(Dispatchers.IO) {
+        runCatching { commentsFromBackend(videoUrl, cursor, count) }.getOrElse {
+            commentsFromTikwm(videoUrl, cursor, count)
+        }
+    }
+
+    private fun fetchFeedFromBackend(region: String, count: Int): List<Video> {
+        val url = "$backendUrl/v1/feed?region=${enc(region)}&count=$count"
+        val json = getJson(url, backendKey)
+        return parseFeed(json)
+    }
+
+    private fun fetchFeedFromTikwm(region: String, count: Int): List<Video> {
+        val body = FormBody.Builder().add("region", region).add("count", count.toString())
+        if (tikwmKey.isNotBlank()) body.add("key", tikwmKey)
+        val json = postJson("https://www.tikwm.com/api/feed/list", body.build())
+        return parseFeed(json)
+    }
+
+    private fun searchFromBackend(query: String, cursor: Int, count: Int): List<Video> {
+        val url = "$backendUrl/v1/search?q=${enc(query)}&cursor=$cursor&count=$count"
+        val json = getJson(url, backendKey)
+        return parseSearch(json)
+    }
+
+    private fun searchFromTikwm(query: String, cursor: Int, count: Int): List<Video> {
+        val body = FormBody.Builder().add("keywords", query).add("cursor", cursor.toString()).add("count", count.toString())
+        if (tikwmKey.isNotBlank()) body.add("key", tikwmKey)
+        val json = postJson("https://www.tikwm.com/api/search", body.build())
+        return parseSearch(json)
+    }
+
+    private fun commentsFromBackend(videoUrl: String, cursor: Int, count: Int): List<Comment> {
+        val url = "$backendUrl/v1/comments?url=${enc(videoUrl)}&cursor=$cursor&count=$count"
+        val json = getJson(url, backendKey)
+        return parseComments(json)
+    }
+
+    private fun commentsFromTikwm(videoUrl: String, cursor: Int, count: Int): List<Comment> {
+        val body = FormBody.Builder().add("url", videoUrl).add("cursor", cursor.toString()).add("count", count.toString())
+        if (tikwmKey.isNotBlank()) body.add("key", tikwmKey)
+        val json = postJson("https://www.tikwm.com/api/comment/list", body.build())
+        return parseComments(json)
+    }
+
+    private fun getJson(url: String, apiKey: String): JSONObject {
+        val req = Request.Builder().url(url).get().header("Accept", "application/json")
+        if (apiKey.isNotBlank()) req.header("X-API-Key", apiKey)
+        client.newCall(req.build()).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            return JSONObject(raw)
+        }
+    }
+
+    private fun postJson(url: String, body: FormBody): JSONObject {
+        val req = Request.Builder().url(url).post(body)
             .header("Accept", "application/json")
+            .header("User-Agent", "Mozilla/5.0")
             .build()
+        client.newCall(req).execute().use { resp ->
+            val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            return JSONObject(raw)
+        }
+    }
 
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) error("HTTP ${response.code}")
-            val json = JSONObject(raw)
-            if (json.optInt("code") != 0) error(json.optString("msg", "TikWM error"))
-            val data = json.optJSONArray("data") ?: return@withContext emptyList()
-            buildList {
-                for (i in 0 until data.length()) {
-                    val item = data.optJSONObject(i) ?: continue
-                    val authorObj = item.optJSONObject("author")
-                    val musicObj = item.optJSONObject("music_info")
-                    val videoUrl = item.optString("play").ifBlank { item.optString("wmplay") }
-                    if (videoUrl.isBlank()) continue
-                    val author = User(
-                        id = authorObj?.optString("id").orEmpty().ifBlank { "u$i" },
-                        username = "@" + authorObj?.optString("unique_id").orEmpty().ifBlank { "unknown" },
-                        displayName = authorObj?.optString("nickname").orEmpty().ifBlank { "Unknown" },
-                        avatarUrl = authorObj?.optString("avatar").orEmpty(),
-                        isVerified = false
-                    )
-                    add(
-                        Video(
-                            id = item.optString("video_id").ifBlank { "v$i" },
-                            videoUrl = videoUrl,
-                            coverUrl = item.optString("cover").ifBlank { item.optString("origin_cover") },
-                            author = author,
-                            description = item.optString("title").ifBlank { "Видео из TikTok" },
-                            musicTitle = musicObj?.optString("title")?.takeIf { it.isNotBlank() } ?: "Оригинальный звук",
-                            likes = formatCount(item.optLong("digg_count")),
-                            comments = formatCount(item.optLong("comment_count")),
-                            bookmarks = formatCount(item.optLong("collect_count")),
-                            shares = formatCount(item.optLong("share_count"))
-                        )
-                    )
-                }
+    private fun parseFeed(json: JSONObject): List<Video> {
+        if (json.optInt("code") != 0) error(json.optString("msg", "API error"))
+        val data = json.optJSONArray("data") ?: return emptyList()
+        return buildList {
+            for (i in 0 until data.length()) {
+                val item = data.optJSONObject(i) ?: continue
+                mapVideo(item)?.let { add(it) }
             }
         }
     }
 
-    private fun formatCount(value: Long): String {
-        return when {
-            value >= 1_000_000 -> String.format("%.1fM", value / 1_000_000.0).replace(".0", "")
-            value >= 1_000 -> String.format("%.1fK", value / 1_000.0).replace(".0", "")
-            else -> value.toString()
+    private fun parseSearch(json: JSONObject): List<Video> {
+        if (json.optInt("code") != 0) error(json.optString("msg", "API error"))
+        val dataObj = json.optJSONObject("data")
+        val videos = dataObj?.optJSONArray("videos") ?: json.optJSONArray("data") ?: return emptyList()
+        return buildList {
+            for (i in 0 until videos.length()) {
+                val item = videos.optJSONObject(i) ?: continue
+                mapVideo(item)?.let { add(it) }
+            }
         }
     }
+
+    private fun parseComments(json: JSONObject): List<Comment> {
+        if (json.optInt("code") != 0) error(json.optString("msg", "API error"))
+        val dataObj = json.optJSONObject("data") ?: return emptyList()
+        val comments = dataObj.optJSONArray("comments") ?: return emptyList()
+        return buildList {
+            for (i in 0 until comments.length()) {
+                val item = comments.optJSONObject(i) ?: continue
+                val userObj = item.optJSONObject("user")
+                add(
+                    Comment(
+                        id = item.optString("id").ifBlank { "c$i" },
+                        user = User(
+                            id = userObj?.optString("id").orEmpty().ifBlank { "u$i" },
+                            username = "@" + userObj?.optString("unique_id").orEmpty().ifBlank { "user" },
+                            displayName = userObj?.optString("nickname").orEmpty().ifBlank { "User" },
+                            avatarUrl = userObj?.optString("avatar").orEmpty()
+                        ),
+                        text = item.optString("text"),
+                        likes = formatCount(item.optLong("digg_count"))
+                    )
+                )
+            }
+        }
+    }
+
+    private fun mapVideo(item: JSONObject): Video? {
+        val authorObj = item.optJSONObject("author")
+        val musicObj = item.optJSONObject("music_info")
+        val videoUrl = item.optString("play").ifBlank { item.optString("wmplay") }
+        if (videoUrl.isBlank()) return null
+        return Video(
+            id = item.optString("video_id").ifBlank { item.optString("id") },
+            videoUrl = videoUrl,
+            coverUrl = item.optString("cover").ifBlank { item.optString("origin_cover") },
+            author = User(
+                id = authorObj?.optString("id").orEmpty(),
+                username = "@" + authorObj?.optString("unique_id").orEmpty().ifBlank { "unknown" },
+                displayName = authorObj?.optString("nickname").orEmpty().ifBlank { "Unknown" },
+                avatarUrl = authorObj?.optString("avatar").orEmpty(),
+                isVerified = false
+            ),
+            description = item.optString("title").ifBlank { "Видео" },
+            musicTitle = musicObj?.optString("title")?.takeIf { it.isNotBlank() } ?: "Оригинальный звук",
+            likes = formatCount(item.optLong("digg_count")),
+            comments = formatCount(item.optLong("comment_count")),
+            bookmarks = formatCount(item.optLong("collect_count")),
+            shares = formatCount(item.optLong("share_count"))
+        )
+    }
+
+    private fun formatCount(value: Long): String = when {
+        value >= 1_000_000 -> String.format("%.1fM", value / 1_000_000.0).replace(".0", "")
+        value >= 1_000 -> String.format("%.1fK", value / 1_000.0).replace(".0", "")
+        else -> value.toString()
+    }
+
+    private fun enc(v: String): String = URLEncoder.encode(v, "UTF-8")
 }

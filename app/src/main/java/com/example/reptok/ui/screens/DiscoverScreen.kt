@@ -15,11 +15,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,11 +36,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.reptok.data.MockData
+import com.example.reptok.data.TikwmRepository
+import com.example.reptok.model.Video
+import kotlinx.coroutines.delay
 
 @Composable
 fun DiscoverScreen(modifier: Modifier = Modifier) {
     var query by rememberSaveable { mutableStateOf("") }
-    val videos = MockData.videos
+    var videos by rememberSaveable { mutableStateOf<List<String>>(emptyList()) } // not used for saveable complex objects
+    var results by androidx.compose.runtime.remember { mutableStateOf<List<Video>>(MockData.videos) }
+    var loading by androidx.compose.runtime.remember { mutableStateOf(false) }
+
+    LaunchedEffect(query) {
+        if (query.trim().length < 2) {
+            results = MockData.videos
+            loading = false
+            return@LaunchedEffect
+        }
+        loading = true
+        delay(450)
+        results = runCatching { TikwmRepository.searchVideos(query.trim(), count = 12) }
+            .getOrElse { MockData.videos }
+            .ifEmpty { MockData.videos }
+        loading = false
+    }
 
     Column(
         modifier = modifier
@@ -58,57 +79,63 @@ fun DiscoverScreen(modifier: Modifier = Modifier) {
         )
 
         Text(
-            text = "Тренды",
+            text = if (query.trim().length >= 2) "Результаты" else "Тренды",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(videos) { video ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(0.75f)
-                        .clip(RoundedCornerShape(20.dp))
-                ) {
-                    AsyncImage(
-                        model = video.coverUrl,
-                        contentDescription = video.description,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+        if (loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(results, key = { it.id + it.coverUrl }) { video ->
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))
-                                )
-                            )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(12.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(0.75f)
+                            .clip(RoundedCornerShape(20.dp))
                     ) {
-                        Text(
-                            text = video.author.displayName,
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
+                        AsyncImage(
+                            model = video.coverUrl,
+                            contentDescription = video.description,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
-                        Text(
-                            text = video.likes + " лайков",
-                            color = Color.White.copy(alpha = 0.9f),
-                            style = MaterialTheme.typography.bodySmall
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))
+                                    )
+                                )
                         )
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                text = video.author.displayName,
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = video.likes + " лайков",
+                                color = Color.White.copy(alpha = 0.9f),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
             }
