@@ -13,6 +13,8 @@ val tikwmApiKey = (localProps.getProperty("TIKWM_API_KEY") ?: System.getenv("TIK
 val soontokBackendUrl = (localProps.getProperty("REPTOK_BACKEND_URL") ?: System.getenv("REPTOK_BACKEND_URL") ?: "http://127.0.0.1:8080").trim().removeSuffix("/")
 val soontokApiKey = (localProps.getProperty("REPTOK_API_KEY") ?: System.getenv("REPTOK_API_KEY") ?: "").trim()
 val pocketbaseUrl = (localProps.getProperty("POCKETBASE_URL") ?: System.getenv("POCKETBASE_URL") ?: "http://127.0.0.1:8090").trim().removeSuffix("/")
+val rapidApiKey = (localProps.getProperty("RAPIDAPI_KEY") ?: System.getenv("RAPIDAPI_KEY") ?: "").trim()
+val rapidApiHost = (localProps.getProperty("RAPIDAPI_HOST") ?: System.getenv("RAPIDAPI_HOST") ?: "").trim()
 
 android {
     namespace = "com.example.soontok"
@@ -29,6 +31,8 @@ android {
         buildConfigField("String", "REPTOK_BACKEND_URL", "\"${soontokBackendUrl}\"")
         buildConfigField("String", "REPTOK_API_KEY", "\"${soontokApiKey}\"")
         buildConfigField("String", "POCKETBASE_URL", "\"${pocketbaseUrl}\"")
+        buildConfigField("String", "RAPIDAPI_KEY", "\"${rapidApiKey}\"")
+        buildConfigField("String", "RAPIDAPI_HOST", "\"${rapidApiHost}\"")
 
         vectorDrawables {
             useSupportLibrary = true
