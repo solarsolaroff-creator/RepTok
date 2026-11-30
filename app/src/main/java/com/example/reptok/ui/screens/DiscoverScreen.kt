@@ -78,6 +78,22 @@ fun DiscoverScreen(modifier: Modifier = Modifier) {
             shape = RoundedCornerShape(28.dp)
         )
 
+        if (query.trim().length < 2) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(16.dp)
+            ) {
+                Column {
+                    Text("RepTok Mod", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("Открывай настройки мода, смотри ленту без ограничений и тестируй новые функции.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+        }
+
         Text(
             text = if (query.trim().length >= 2) "Результаты" else "Тренды",
             style = MaterialTheme.typography.titleLarge,

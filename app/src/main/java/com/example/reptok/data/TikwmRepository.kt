@@ -136,6 +136,17 @@ object TikwmRepository {
             for (i in 0 until comments.length()) {
                 val item = comments.optJSONObject(i) ?: continue
                 val userObj = item.optJSONObject("user")
+                val imgs = mutableListOf<String>()
+                val imgArr = item.optJSONArray("images")
+                if (imgArr != null) {
+                    for (j in 0 until imgArr.length()) {
+                        val v = imgArr.opt(j)
+                        when (v) {
+                            is String -> if (v.isNotBlank()) imgs.add(v)
+                            is JSONObject -> v.optString("url").takeIf { it.isNotBlank() }?.let { imgs.add(it) }
+                        }
+                    }
+                }
                 add(
                     Comment(
                         id = item.optString("id").ifBlank { "c$i" },
@@ -146,7 +157,8 @@ object TikwmRepository {
                             avatarUrl = userObj?.optString("avatar").orEmpty()
                         ),
                         text = item.optString("text"),
-                        likes = formatCount(item.optLong("digg_count"))
+                        likes = formatCount(item.optLong("digg_count")),
+                        images = imgs
                     )
                 )
             }

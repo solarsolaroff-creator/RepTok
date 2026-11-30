@@ -1,0 +1,124 @@
+package com.example.reptok.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.reptok.data.TikwmRepository
+import com.example.reptok.model.Comment
+import com.example.reptok.model.User
+import com.example.reptok.model.Video
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CommentsSheet(video: Video, onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var loading by remember { mutableStateOf(true) }
+    var comments by remember { mutableStateOf<List<Comment>>(emptyList()) }
+
+    LaunchedEffect(video.id) {
+        val url = "https://www.tiktok.com/${video.author.username}/video/${video.id}"
+        comments = runCatching { TikwmRepository.fetchComments(url) }
+            .getOrDefault(emptyList())
+            .ifEmpty { demoComments() }
+        loading = false
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(modifier = Modifier.fillMaxHeight(0.75f).fillMaxWidth()) {
+            Text(
+                "Комментарии",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp)
+            )
+            if (loading) {
+                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    items(comments, key = { it.id }) { comment ->
+                        CommentRow(comment)
+                        Spacer(Modifier.height(14.dp))
+                    }
+                    item { Spacer(Modifier.height(24.dp)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommentRow(comment: Comment) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AsyncImage(
+            model = comment.user.avatarUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(comment.user.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            if (comment.text.isNotBlank()) {
+                Text(comment.text, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (comment.images.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    comment.images.take(2).forEach { img ->
+                        AsyncImage(
+                            model = img,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(120.dp).clip(RoundedCornerShape(12.dp))
+                        )
+                    }
+                }
+            }
+            comment.stickerUrl?.let { sticker ->
+                Spacer(Modifier.height(6.dp))
+                AsyncImage(model = sticker, contentDescription = "sticker", modifier = Modifier.size(88.dp))
+            }
+            Spacer(Modifier.height(4.dp))
+            Text("${comment.likes} лайков", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun demoComments(): List<Comment> = listOf(
+    Comment("d1", User("u1","@anna","Анна","https://i.pravatar.cc/150?img=5"), "Очень круто сделано! 🔥", "124"),
+    Comment("d2", User("u2","@max","Макс","https://i.pravatar.cc/150?img=11"), "Где взять исходник?", "58", stickerUrl = "https://media.tenor.com/2roX3uxz_68AAAAC/cat-space.gif"),
+    Comment("d3", User("u3","@lena","Лена","https://i.pravatar.cc/150?img=16"), "Фото из поездки:", "33", images = listOf("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=400")),
+)

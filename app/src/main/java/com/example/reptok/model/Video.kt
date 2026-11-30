@@ -34,5 +34,7 @@ data class Comment(
     val id: String,
     val user: User,
     val text: String,
-    val likes: String
+    val likes: String,
+    val images: List<String> = emptyList(),
+    val stickerUrl: String? = null
 )

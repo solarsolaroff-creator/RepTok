@@ -64,6 +64,7 @@ fun VideoPage(
     val context = LocalContext.current
     var liked by remember(video.id) { mutableStateOf(video.isLiked) }
     var bookmarked by remember(video.id) { mutableStateOf(false) }
+    var showComments by remember(video.id) { mutableStateOf(false) }
 
     val exoPlayer = remember(video.videoUrl) {
         ExoPlayer.Builder(context).build().apply {
@@ -196,7 +197,7 @@ fun VideoPage(
                 ActionButton(
                     icon = Icons.Outlined.ChatBubbleOutline,
                     label = video.comments,
-                    onClick = {}
+                    onClick = { showComments = true }
                 )
                 ActionButton(
                     icon = if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -210,6 +211,10 @@ fun VideoPage(
                     onClick = {}
                 )
             }
+        }
+
+        if (showComments) {
+            CommentsSheet(video = video, onDismiss = { showComments = false })
         }
     }
 }
