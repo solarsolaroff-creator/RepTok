@@ -73,6 +73,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}) {
             item { SwitchRow("Обход гео-блоков", "Пытаться загружать недоступный контент", ModSettings.bypassGeoBlock) { ModSettings.bypassGeoBlock = it } }
             item { SwitchRow("Использовать бэкенд", "Подключаться к SoonTok backend", ModSettings.useBackend) { ModSettings.useBackend = it } }
             item { SwitchRow("Использовать PocketBase", "Подключаться к PocketBase", ModSettings.usePocketBase) { ModSettings.usePocketBase = it } }
+            item { SwitchRow("Показывать удалённые сообщения", "Показывать удалённые сообщения в входящих полупрозрачными", ModSettings.showDeletedMessages) { ModSettings.showDeletedMessages = it } }
             item { SwitchRow("Режим разработчика", "Показать отладочную информацию", ModSettings.developerMode) { ModSettings.developerMode = it } }
 
             item { SectionTitle("Аккаунт") }

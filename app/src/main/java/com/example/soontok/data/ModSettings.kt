@@ -15,5 +15,6 @@ object ModSettings {
     var useBackend by mutableStateOf(true)
     var usePocketBase by mutableStateOf(true)
     var developerMode by mutableStateOf(false)
+    var showDeletedMessages by mutableStateOf(true)
     var region by mutableStateOf("US")
 }

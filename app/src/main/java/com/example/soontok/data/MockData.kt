@@ -68,7 +68,8 @@ object MockData {
     val messages = listOf(
         MessagePreview("m1", users[1], "Прислали новый макет, глянешь?", "2 мин", true),
         MessagePreview("m2", users[2], "Compose-версия выглядит отлично", "1 ч"),
-        MessagePreview("m3", users[4], "Спасибо за лайк!", "вчера")
+        MessagePreview("m3", users[4], "Спасибо за лайк!", "вчера"),
+        MessagePreview("m4", users[3], "Это сообщение было удалено", "2 д", deleted = true)
     )
 
     val currentUser = User(

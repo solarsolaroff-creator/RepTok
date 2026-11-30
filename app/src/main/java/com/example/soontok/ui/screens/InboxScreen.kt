@@ -13,13 +13,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.soontok.data.MockData
+import com.example.soontok.data.ModSettings
 
 @Composable
 fun InboxScreen(modifier: Modifier = Modifier) {
@@ -42,11 +47,14 @@ fun InboxScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(16.dp)
         )
 
+        val messages = MockData.messages.filter { ModSettings.showDeletedMessages || !it.deleted }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(MockData.messages) { message ->
+            items(messages, key = { it.id }) { message ->
+                val rowAlpha = if (message.deleted) 0.5f else 1f
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .alpha(rowAlpha)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -84,7 +92,10 @@ fun InboxScreen(modifier: Modifier = Modifier) {
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    if (message.unread) {
+                    if (message.deleted) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Удалено", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else if (message.unread) {
                         Spacer(Modifier.width(8.dp))
                         Badge()
                     }

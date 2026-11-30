@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.soontok.data.MockData
 import com.example.soontok.data.ModSettings
 import com.example.soontok.data.TikwmRepository
 import com.example.soontok.model.Video
@@ -32,20 +31,22 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     var videos by remember { mutableStateOf<List<Video>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
 
+    var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(ModSettings.region) {
-        videos = runCatching { TikwmRepository.fetchFeed(region = ModSettings.region, count = 10) }
-            .getOrElse { MockData.videos }
-            .ifEmpty { MockData.videos }
+        loading = true
+        error = null
+        runCatching { TikwmRepository.fetchFeed(region = ModSettings.region, count = 10) }
+            .onSuccess { videos = it; if (it.isEmpty()) error = "Нет видео" }
+            .onFailure { videos = emptyList(); error = it.message ?: "Ошибка загрузки" }
         loading = false
     }
 
     val pagerState = rememberPagerState(pageCount = { videos.size.coerceAtLeast(1) })
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (loading) {
-            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-        } else {
-            VerticalPager(
+        when {
+            loading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            videos.isNotEmpty() -> VerticalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 beyondBoundsPageCount = 0
@@ -56,6 +57,11 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     isActive = pagerState.settledPage == page
                 )
             }
+            else -> Text(
+                text = error ?: "Нет видео",
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center)
+            )
         }
 
         Text(

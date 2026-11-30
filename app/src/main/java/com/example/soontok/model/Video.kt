@@ -27,7 +27,8 @@ data class MessagePreview(
     val user: User,
     val lastMessage: String,
     val time: String,
-    val unread: Boolean = false
+    val unread: Boolean = false,
+    val deleted: Boolean = false
 )
 
 data class Comment(

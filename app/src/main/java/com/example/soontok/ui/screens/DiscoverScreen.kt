@@ -35,7 +35,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.soontok.data.MockData
 import com.example.soontok.data.TikwmRepository
 import com.example.soontok.model.Video
 import kotlinx.coroutines.delay
@@ -44,20 +43,23 @@ import kotlinx.coroutines.delay
 fun DiscoverScreen(modifier: Modifier = Modifier) {
     var query by rememberSaveable { mutableStateOf("") }
     var videos by rememberSaveable { mutableStateOf<List<String>>(emptyList()) } // not used for saveable complex objects
-    var results by androidx.compose.runtime.remember { mutableStateOf<List<Video>>(MockData.videos) }
+    var results by androidx.compose.runtime.remember { mutableStateOf<List<Video>>(emptyList()) }
     var loading by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var error by androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(query) {
         if (query.trim().length < 2) {
-            results = MockData.videos
+            results = emptyList()
             loading = false
+            error = "Введите запрос для поиска"
             return@LaunchedEffect
         }
         loading = true
+        error = null
         delay(450)
-        results = runCatching { TikwmRepository.searchVideos(query.trim(), count = 12) }
-            .getOrElse { MockData.videos }
-            .ifEmpty { MockData.videos }
+        runCatching { TikwmRepository.searchVideos(query.trim(), count = 12) }
+            .onSuccess { results = it; if (it.isEmpty()) error = "Ничего не найдено" }
+            .onFailure { results = emptyList(); error = it.message ?: "Ошибка загрузки" }
         loading = false
     }
 
@@ -101,12 +103,10 @@ fun DiscoverScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
 
-        if (loading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else {
-            LazyVerticalGrid(
+        when {
+            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(error ?: "Нет данных") }
+            else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
