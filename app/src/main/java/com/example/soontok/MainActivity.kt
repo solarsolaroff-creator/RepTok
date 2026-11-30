@@ -29,6 +29,7 @@ import com.example.soontok.ui.screens.HomeScreen
 import com.example.soontok.ui.screens.InboxScreen
 import com.example.soontok.ui.screens.ProfileScreen
 import com.example.soontok.ui.screens.SettingsScreen
+import com.example.soontok.ui.screens.AuthScreen
 import com.example.soontok.ui.theme.SoonTokTheme
 
 class MainActivity : ComponentActivity() {
@@ -89,7 +90,8 @@ fun SoonTokApp() {
             composable(AppDestination.Create.route) { CreateScreen() }
             composable(AppDestination.Inbox.route) { InboxScreen() }
             composable(AppDestination.Profile.route) { ProfileScreen(onOpenSettings = { navController.navigate("settings") }) }
-            composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }) }
+            composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }, onOpenAuth = { navController.navigate("auth") }) }
+            composable("auth") { AuthScreen(onAuthed = { navController.popBackStack() }, onBack = { navController.popBackStack() }) }
         }
     }
 }

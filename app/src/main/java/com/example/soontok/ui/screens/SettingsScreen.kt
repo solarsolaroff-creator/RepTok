@@ -26,11 +26,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.example.soontok.data.AuthRepository
 import com.example.soontok.data.ModSettings
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}) {
+    var showPasswordDialog by remember { mutableStateOf(false) }
+    var showRegionDialog by remember { mutableStateOf(false) }
+    var newPassword by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -61,10 +76,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             item { SwitchRow("Режим разработчика", "Показать отладочную информацию", ModSettings.developerMode) { ModSettings.developerMode = it } }
 
             item { SectionTitle("Аккаунт") }
-            item { NavRow("Управление аккаунтом", "Телефон, email, пароль") }
+            item { androidx.compose.foundation.layout.Box(Modifier.clickable { onOpenAuth() }) { NavRow(if (AuthRepository.isLoggedIn()) "Аккаунт: ${AuthRepository.userEmail ?: "вход выполнен"}" else "Войти / Регистрация", "Email, username, телефон") } }
+            item { androidx.compose.foundation.layout.Box(Modifier.clickable { if (AuthRepository.isLoggedIn()) showPasswordDialog = true else onOpenAuth() }) { NavRow("Смена пароля", "Изменить пароль аккаунта") } }
+            item { androidx.compose.foundation.layout.Box(Modifier.clickable { showRegionDialog = true }) { NavRow("Регион контента", "Текущий: ${ModSettings.region}") } }
             item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") }
             item { NavRow("Безопасность и вход", "Устройства и активность") }
-            item { NavRow("Баланс", "Монеты и подарки") }
 
             item { SectionTitle("Контент и отображение") }
             item { NavRow("Уведомления", "Push-уведомления и inbox") }
@@ -81,6 +97,26 @@ fun SettingsScreen(onBack: () -> Unit) {
             item { NavRow("Лицензия", "MIT") }
             item { Spacer(Modifier.padding(bottom = 24.dp)) }
         }
+    }
+
+    if (showPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showPasswordDialog = false },
+            title = { Text("Смена пароля") },
+            text = { OutlinedTextField(newPassword, { newPassword = it }, label = { Text("Новый пароль") }, singleLine = true) },
+            confirmButton = { TextButton(onClick = { scope.launch { val r = AuthRepository.updatePassword(newPassword); msg = r.fold({"Пароль обновлён"},{"Ошибка: ${it.message}"}); showPasswordDialog = false; newPassword = "" } }) { Text("Сохранить") } },
+            dismissButton = { TextButton(onClick = { showPasswordDialog = false }) { Text("Отмена") } }
+        )
+    }
+    if (showRegionDialog) {
+        val regions = listOf("US","RU","KZ","UA","DE","BR","GB")
+        AlertDialog(
+            onDismissRequest = { showRegionDialog = false },
+            title = { Text("Регион контента") },
+            text = { Column { regions.forEach { r -> TextButton(onClick = { ModSettings.region = r; showRegionDialog = false }) { Text(if (r == ModSettings.region) "✓ $r" else r) } } } },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showRegionDialog = false }) { Text("Закрыть") } }
+        )
     }
 }
 

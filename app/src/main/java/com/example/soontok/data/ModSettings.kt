@@ -15,4 +15,5 @@ object ModSettings {
     var useBackend by mutableStateOf(true)
     var usePocketBase by mutableStateOf(true)
     var developerMode by mutableStateOf(false)
+    var region by mutableStateOf("US")
 }
