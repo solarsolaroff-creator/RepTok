@@ -26,14 +26,24 @@ object TikwmRepository {
     private val rapidApiHost get() = BuildConfig.RAPIDAPI_HOST.trim()
 
     suspend fun fetchFeed(region: String = "US", count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
-        runCatching { SupabaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() }
-            ?: if (rapidApiKey.isNotBlank() && rapidApiHost.isNotBlank()) runCatching { fetchFeedFromRapidApi(region, count) }.getOrNull()?.takeIf { it.isNotEmpty() } else null
-            ?: if (ModSettings.usePocketBase) runCatching { PocketBaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() } else null
-            ?: if (ModSettings.useBackend) {
-                runCatching { fetchFeedFromBackend(region, count) }.getOrElse { fetchFeedFromTikwm(region, count) }
-            } else {
-                fetchFeedFromTikwm(region, count)
-            }
+        val supabase = runCatching { SupabaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        if (supabase != null) return@withContext supabase
+
+        val rapid = if (rapidApiKey.isNotBlank() && rapidApiHost.isNotBlank()) {
+            runCatching { fetchFeedFromRapidApi(region, count) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        } else null
+        if (rapid != null) return@withContext rapid
+
+        val pb = if (ModSettings.usePocketBase) {
+            runCatching { PocketBaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        } else null
+        if (pb != null) return@withContext pb
+
+        if (ModSettings.useBackend) {
+            runCatching { fetchFeedFromBackend(region, count) }.getOrElse { fetchFeedFromTikwm(region, count) }
+        } else {
+            fetchFeedFromTikwm(region, count)
+        }
     }
 
     suspend fun searchVideos(query: String, cursor: Int = 0, count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
