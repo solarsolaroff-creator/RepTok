@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SoonTok Auth Callback</title>
+<body style="font-family:system-ui,sans-serif;padding:24px">
+  <h2>SoonTok TikTok Login Callback</h2>
+  <p>You can close this page and return to the app.</p>
+  <script>
+    // TikTok may redirect here with query params; app handles via App Link/deeplink.
+    document.body.insertAdjacentHTML('beforeend','<pre>'+location.href.replace(/</g,'&lt;')+'</pre>');
+  </script>
+</body></html>
