@@ -11,7 +11,8 @@ data class Video(
     val comments: String,
     val bookmarks: String,
     val shares: String,
-    val isLiked: Boolean = false
+    val isLiked: Boolean = false,
+    val region: String = ""
 )
 
 data class User(

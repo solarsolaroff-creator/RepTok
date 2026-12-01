@@ -142,7 +142,7 @@ fun VideoPage(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = video.author.username,
+                    text = if (video.region.isNotBlank()) "${video.author.username} · ${video.region}" else video.author.username,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.85f)
                 )

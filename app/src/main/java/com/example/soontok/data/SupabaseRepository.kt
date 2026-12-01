@@ -45,7 +45,8 @@ object SupabaseRepository {
                         likes = it.optLong("likes_count").toString(),
                         comments = it.optLong("comments_count").toString(),
                         bookmarks = it.optLong("bookmarks_count").toString(),
-                        shares = it.optLong("shares_count").toString()
+                        shares = it.optLong("shares_count").toString(),
+                        region = it.optString("region")
                     )
                 )
             }

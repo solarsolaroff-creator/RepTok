@@ -72,11 +72,4 @@ object MockData {
         MessagePreview("m4", users[3], "Это сообщение было удалено", "2 д", deleted = true)
     )
 
-    val currentUser = User(
-        id = "me",
-        username = "@you",
-        displayName = "Вы",
-        avatarUrl = "https://i.pravatar.cc/150?img=3",
-        isVerified = false
-    )
 }

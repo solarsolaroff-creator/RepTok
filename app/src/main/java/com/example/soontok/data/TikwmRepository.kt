@@ -233,7 +233,8 @@ object TikwmRepository {
             likes = formatCount(item.optLong("digg_count")),
             comments = formatCount(item.optLong("comment_count")),
             bookmarks = formatCount(item.optLong("collect_count")),
-            shares = formatCount(item.optLong("share_count"))
+            shares = formatCount(item.optLong("share_count")),
+            region = item.optString("region")
         )
     }
 
