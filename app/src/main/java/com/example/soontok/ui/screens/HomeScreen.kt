@@ -66,20 +66,15 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        if (ModSettings.logoMode == "custom" && ModSettings.customLogoUrl.isNotBlank()) {
-            AsyncImage(
-                model = ModSettings.customLogoUrl,
-                contentDescription = "Logo",
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).height(32.dp)
-            )
+        val logoUrl = if (ModSettings.logoMode == "custom" && ModSettings.customLogoUrl.isNotBlank()) {
+            ModSettings.customLogoUrl
         } else {
-            Text(
-                text = "SoonTok",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp)
-            )
+            "https://imagepaste.org/i/pn7h5xcb.png"
         }
+        AsyncImage(
+            model = logoUrl,
+            contentDescription = "SoonTok logo",
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).height(32.dp)
+        )
     }
 }
