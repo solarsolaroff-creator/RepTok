@@ -1,6 +1,14 @@
 package com.example.soontok.ui.components
 
+import android.app.DownloadManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +26,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -206,9 +216,39 @@ fun VideoPage(
                     onClick = { bookmarked = !bookmarked }
                 )
                 ActionButton(
+                    icon = Icons.Filled.Download,
+                    label = "Скачать",
+                    onClick = {
+                        runCatching {
+                            val req = DownloadManager.Request(Uri.parse(video.videoUrl))
+                                .setTitle(video.description.take(40))
+                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "soontok_${video.id}.mp4")
+                            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                            dm.enqueue(req)
+                            Toast.makeText(context, "Скачивание началось", Toast.LENGTH_SHORT).show()
+                        }.onFailure { Toast.makeText(context, "Ошибка скачивания", Toast.LENGTH_SHORT).show() }
+                    }
+                )
+                ActionButton(
+                    icon = Icons.Filled.Link,
+                    label = "Ссылка",
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("video", video.videoUrl))
+                        Toast.makeText(context, "Ссылка скопирована", Toast.LENGTH_SHORT).show()
+                    }
+                )
+                ActionButton(
                     icon = Icons.Filled.Share,
-                    label = video.shares,
-                    onClick = {}
+                    label = "Отправить",
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, video.videoUrl)
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Отправить видео"))
+                    }
                 )
             }
         }
