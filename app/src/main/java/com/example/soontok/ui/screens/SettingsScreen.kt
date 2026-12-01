@@ -24,6 +24,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
@@ -43,9 +44,12 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail: (String) -> Unit = {}) {
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showRegionDialog by remember { mutableStateOf(false) }
+    var showSessionDialog by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
+    var sessionInput by remember { mutableStateOf(ModSettings.tiktokSessionId) }
     var msg by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -83,6 +87,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail
             item { SectionTitle("Аккаунт") }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { onOpenAuth() }) { NavRow(if (AuthRepository.isLoggedIn()) "Аккаунт: ${AuthRepository.userEmail ?: "вход выполнен"}" else "Войти / Регистрация", "Email, username, телефон") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { if (AuthRepository.isLoggedIn()) showPasswordDialog = true else onOpenAuth() }) { NavRow("Смена пароля", "Изменить пароль аккаунта") } }
+            item { androidx.compose.foundation.layout.Box(Modifier.clickable { sessionInput = ModSettings.tiktokSessionId; showSessionDialog = true }) { NavRow("TikTok sessionid (неофициально)", if (ModSettings.tiktokSessionId.isNotBlank()) "sessionid сохранён" else "Вставить cookie sessionid") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { showRegionDialog = true }) { NavRow("Регион контента", "Текущий: ${ModSettings.region}") } }
             item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") { onOpenDetail("privacy") } }
             item { NavRow("Безопасность и вход", "Устройства и активность") { onOpenDetail("security") } }
@@ -121,6 +126,34 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail
             text = { Column { regions.forEach { r -> TextButton(onClick = { ModSettings.region = r; showRegionDialog = false }) { Text(if (r == ModSettings.region) "✓ $r" else r) } } } },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { showRegionDialog = false }) { Text("Закрыть") } }
+        )
+    }
+    if (showSessionDialog) {
+        AlertDialog(
+            onDismissRequest = { showSessionDialog = false },
+            title = { Text("TikTok sessionid") },
+            text = {
+                Column {
+                    Text("Неофициальный способ. Вставь cookie sessionid из браузера. Риски: сессия может слетать, возможны ограничения аккаунта, не делись sessionid с другими.", style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.padding(top = 8.dp))
+                    OutlinedTextField(sessionInput, { sessionInput = it }, label = { Text("sessionid") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ModSettings.saveTikTokSession(context, sessionInput)
+                    msg = if (ModSettings.tiktokSessionId.isNotBlank()) "sessionid сохранён (неофициально)" else "sessionid очищен"
+                    showSessionDialog = false
+                }) { Text("Сохранить") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    ModSettings.saveTikTokSession(context, "")
+                    sessionInput = ""
+                    msg = "sessionid очищен"
+                    showSessionDialog = false
+                }) { Text("Удалить") }
+            }
         )
     }
     if (msg != null) {
