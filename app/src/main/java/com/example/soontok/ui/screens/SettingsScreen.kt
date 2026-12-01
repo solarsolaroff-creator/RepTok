@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.example.soontok.data.AuthRepository
+import com.example.soontok.data.TikTokSessionRepository
 import com.example.soontok.data.ModSettings
 import kotlinx.coroutines.launch
 
@@ -47,6 +48,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail
     var showSessionDialog by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
     var sessionInput by remember { mutableStateOf(ModSettings.tiktokSessionId) }
+    var sessionChecking by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -87,7 +89,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail
             item { SectionTitle("Аккаунт") }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { onOpenAuth() }) { NavRow(if (AuthRepository.isLoggedIn()) "Аккаунт: ${AuthRepository.userEmail ?: "вход выполнен"}" else "Войти / Регистрация", "Email, username, телефон") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { if (AuthRepository.isLoggedIn()) showPasswordDialog = true else onOpenAuth() }) { NavRow("Смена пароля", "Изменить пароль аккаунта") } }
-            item { androidx.compose.foundation.layout.Box(Modifier.clickable { sessionInput = ModSettings.tiktokSessionId; showSessionDialog = true }) { NavRow("TikTok sessionid (неофициально)", if (ModSettings.tiktokSessionId.isNotBlank()) "sessionid сохранён" else "Вставить cookie sessionid") } }
+            item { androidx.compose.foundation.layout.Box(Modifier.clickable { sessionInput = ModSettings.tiktokSessionId; showSessionDialog = true }) { NavRow("TikTok sessionid (неофициально)", when { ModSettings.tiktokSessionId.isBlank() -> "Вставить cookie sessionid"; ModSettings.tiktokUsername.isNotBlank() -> "Подключён: @${ModSettings.tiktokUsername}"; else -> "sessionid сохранён" }) } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { showRegionDialog = true }) { NavRow("Регион контента", "Текущий: ${ModSettings.region}") } }
             item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") { onOpenDetail("privacy") } }
             item { NavRow("Безопасность и вход", "Устройства и активность") { onOpenDetail("security") } }
@@ -137,6 +139,21 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail
                     Text("Неофициальный способ. Вставь cookie sessionid из браузера. Риски: сессия может слетать, возможны ограничения аккаунта, не делись sessionid с другими.", style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.padding(top = 8.dp))
                     OutlinedTextField(sessionInput, { sessionInput = it }, label = { Text("sessionid") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.padding(top = 8.dp))
+                    OutlinedButton(onClick = {
+                        sessionChecking = true
+                        scope.launch {
+                            val res = TikTokSessionRepository.verifySession(sessionInput)
+                            sessionChecking = false
+                            res.onSuccess { okMsg ->
+                                val username = Regex("@([A-Za-z0-9._]+)").find(okMsg)?.groupValues?.getOrNull(1).orEmpty()
+                                ModSettings.saveTikTokSession(context, sessionInput, username)
+                                msg = okMsg
+                            }.onFailure { msg = "Ошибка проверки: ${it.message}" }
+                        }
+                    }, enabled = !sessionChecking, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (sessionChecking) "Проверка..." else "Проверить sessionid")
+                    }
                 }
             },
             confirmButton = {
