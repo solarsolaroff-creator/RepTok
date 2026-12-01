@@ -22,8 +22,13 @@ object AuthRepository {
 
     fun isLoggedIn() = !accessToken.isNullOrBlank()
 
+    private fun ensureConfigured() {
+        if (base.isBlank() || key.isBlank()) error("Supabase не настроен (SUPABASE_URL/SUPABASE_ANON_KEY). В CI добавь GitHub Secrets.")
+    }
+
     suspend fun signUpEmail(email: String, password: String, username: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            ensureConfigured()
             val body = JSONObject().put("email", email).put("password", password)
                 .put("data", JSONObject().put("username", username)).toString()
                 .toRequestBody(jsonType)
@@ -43,6 +48,7 @@ object AuthRepository {
 
     suspend fun signInEmail(email: String, password: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            ensureConfigured()
             val body = JSONObject().put("email", email).put("password", password).toString().toRequestBody(jsonType)
             val req = Request.Builder().url("$base/auth/v1/token?grant_type=password").post(body)
                 .header("apikey", key).header("Authorization", "Bearer $key").header("Content-Type", "application/json").build()
@@ -60,6 +66,7 @@ object AuthRepository {
 
     suspend fun signInPhoneOtp(phone: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            ensureConfigured()
             val body = JSONObject().put("phone", phone).toString().toRequestBody(jsonType)
             val req = Request.Builder().url("$base/auth/v1/otp").post(body)
                 .header("apikey", key).header("Authorization", "Bearer $key").header("Content-Type", "application/json").build()
@@ -72,6 +79,7 @@ object AuthRepository {
 
     suspend fun updatePassword(newPassword: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
+            ensureConfigured()
             val token = accessToken ?: error("Not logged in")
             val body = JSONObject().put("password", newPassword).toString().toRequestBody(jsonType)
             val req = Request.Builder().url("$base/auth/v1/user").put(body)

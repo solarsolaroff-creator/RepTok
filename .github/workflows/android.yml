@@ -34,6 +34,13 @@ jobs:
       - name: Build debug APK
         env:
           TIKWM_API_KEY: ${{ secrets.TIKWM_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          REPTOK_BACKEND_URL: ${{ secrets.REPTOK_BACKEND_URL }}
+          REPTOK_API_KEY: ${{ secrets.REPTOK_API_KEY }}
+          POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          RAPIDAPI_HOST: ${{ secrets.RAPIDAPI_HOST }}
         run: gradle :app:assembleDebug
 
       - name: Upload APK
