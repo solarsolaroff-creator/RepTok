@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.soontok.data.AuthRepository
 import com.example.soontok.data.MockData
+import com.example.soontok.data.ModSettings
 
 @Composable
 fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}, onOpenAuth: () -> Unit = {}) {
@@ -87,6 +88,14 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (ModSettings.tiktokSessionId.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = if (ModSettings.tiktokUsername.isNotBlank()) "TikTok: @${ModSettings.tiktokUsername} (sessionid)" else "TikTok sessionid подключён (экспериментально)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
 
         Spacer(Modifier.height(20.dp))
         Row(
