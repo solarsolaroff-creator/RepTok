@@ -3,6 +3,7 @@ package com.example.soontok.ui.screens
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.soontok.data.ModSettings
 import com.example.soontok.data.TikwmRepository
 import com.example.soontok.model.Video
@@ -64,14 +66,20 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        Text(
-            text = "Для вас",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 16.dp)
-        )
+        if (ModSettings.logoMode == "custom" && ModSettings.customLogoUrl.isNotBlank()) {
+            AsyncImage(
+                model = ModSettings.customLogoUrl,
+                contentDescription = "Logo",
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).height(32.dp)
+            )
+        } else {
+            Text(
+                text = "SoonTok",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp)
+            )
+        }
     }
 }

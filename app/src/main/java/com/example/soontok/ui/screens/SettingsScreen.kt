@@ -64,6 +64,10 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}) {
                 .padding(padding)
         ) {
             item { SectionTitle("Настройки мода") }
+            item { androidx.compose.foundation.layout.Box(Modifier.clickable { ModSettings.logoMode = if (ModSettings.logoMode == "default") "custom" else "default" }) { NavRow("Лого", if (ModSettings.logoMode == "custom") "Свой URL" else "SoonTok (по умолчанию)") } }
+            if (ModSettings.logoMode == "custom") {
+                item { OutlinedTextField(ModSettings.customLogoUrl, { ModSettings.customLogoUrl = it }, label = { Text("URL логотипа") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), singleLine = true) }
+            }
             item { SwitchRow("Без рекламы", "Убрать рекламные блоки из ленты", ModSettings.noAds) { ModSettings.noAds = it } }
             item { SwitchRow("Скрывать водяной знак", "Показывать видео без watermark", ModSettings.hideWatermark) { ModSettings.hideWatermark = it } }
             item { SwitchRow("Автовоспроизведение", "Автоматически играть видео в ленте", ModSettings.autoPlay) { ModSettings.autoPlay = it } }

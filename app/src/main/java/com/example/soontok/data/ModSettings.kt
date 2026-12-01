@@ -17,4 +17,6 @@ object ModSettings {
     var developerMode by mutableStateOf(false)
     var showDeletedMessages by mutableStateOf(true)
     var region by mutableStateOf("US")
+    var logoMode by mutableStateOf("default") // default, tiktok, custom
+    var customLogoUrl by mutableStateOf("")
 }
