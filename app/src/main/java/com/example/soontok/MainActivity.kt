@@ -29,6 +29,8 @@ import com.example.soontok.ui.screens.HomeScreen
 import com.example.soontok.ui.screens.InboxScreen
 import com.example.soontok.ui.screens.ProfileScreen
 import com.example.soontok.ui.screens.SettingsScreen
+import com.example.soontok.ui.screens.SettingsDetailScreen
+import com.example.soontok.ui.screens.settingsDetailItems
 import com.example.soontok.ui.screens.AuthScreen
 import com.example.soontok.ui.screens.CreateScreen
 import com.example.soontok.ui.theme.SoonTokTheme
@@ -91,7 +93,12 @@ fun SoonTokApp() {
             composable(AppDestination.Create.route) { CreateScreen() }
             composable(AppDestination.Inbox.route) { InboxScreen() }
             composable(AppDestination.Profile.route) { ProfileScreen(onOpenSettings = { navController.navigate("settings") }, onOpenAuth = { navController.navigate("auth") }) }
-            composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }, onOpenAuth = { navController.navigate("auth") }) }
+            composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }, onOpenAuth = { navController.navigate("auth") }, onOpenDetail = { key -> navController.navigate("settings/$key") }) }
+            composable("settings/{key}") { backStackEntry ->
+                val key = backStackEntry.arguments?.getString("key") ?: ""
+                val (title, items) = settingsDetailItems(key)
+                SettingsDetailScreen(title = title, items = items, onBack = { navController.popBackStack() })
+            }
             composable("auth") { AuthScreen(onAuthed = { navController.popBackStack() }, onBack = { navController.popBackStack() }) }
         }
     }

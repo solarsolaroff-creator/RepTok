@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail: (String) -> Unit = {}) {
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showRegionDialog by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
@@ -84,18 +84,18 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}) {
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { onOpenAuth() }) { NavRow(if (AuthRepository.isLoggedIn()) "Аккаунт: ${AuthRepository.userEmail ?: "вход выполнен"}" else "Войти / Регистрация", "Email, username, телефон") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { if (AuthRepository.isLoggedIn()) showPasswordDialog = true else onOpenAuth() }) { NavRow("Смена пароля", "Изменить пароль аккаунта") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { showRegionDialog = true }) { NavRow("Регион контента", "Текущий: ${ModSettings.region}") } }
-            item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") { msg = "Раздел в разработке" } }
-            item { NavRow("Безопасность и вход", "Устройства и активность") { msg = "Раздел в разработке" } }
+            item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") { onOpenDetail("privacy") } }
+            item { NavRow("Безопасность и вход", "Устройства и активность") { onOpenDetail("security") } }
 
             item { SectionTitle("Контент и отображение") }
-            item { NavRow("Уведомления", "Push-уведомления и inbox") { msg = "Раздел в разработке" } }
-            item { NavRow("Язык", "Язык приложения") { msg = "Раздел в разработке" } }
-            item { NavRow("Экранное время", "Ограничения и перерывы") { msg = "Раздел в разработке" } }
-            item { NavRow("Контент", "Фильтры и предпочтения") { msg = "Раздел в разработке" } }
+            item { NavRow("Уведомления", "Push-уведомления и inbox") { onOpenDetail("notifications") } }
+            item { NavRow("Язык", "Язык приложения") { onOpenDetail("language") } }
+            item { NavRow("Экранное время", "Ограничения и перерывы") { onOpenDetail("screentime") } }
+            item { NavRow("Контент", "Фильтры и предпочтения") { onOpenDetail("content") } }
 
             item { SectionTitle("Кэш и данные") }
-            item { NavRow("Освободить место", "Очистка кэша и загрузок") { msg = "Раздел в разработке" } }
-            item { NavRow("Экономия трафика", "Меньше данных при просмотре") { msg = "Раздел в разработке" } }
+            item { NavRow("Освободить место", "Очистка кэша и загрузок") { onOpenDetail("cache") } }
+            item { NavRow("Экономия трафика", "Меньше данных при просмотре") { onOpenDetail("datasaver") } }
 
             item { SectionTitle("О приложении") }
             item { NavRow("SoonTok", "Material You TikTok-клиент") { msg = "SoonTok v1.0.0" } }

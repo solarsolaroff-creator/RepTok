@@ -32,8 +32,9 @@ import com.example.soontok.ui.components.VideoPage
 fun HomeScreen(modifier: Modifier = Modifier) {
     var videos by remember { mutableStateOf<List<Video>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-
+    var loadingMore by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(ModSettings.region) {
         loading = true
         error = null
@@ -44,6 +45,18 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     }
 
     val pagerState = rememberPagerState(pageCount = { videos.size.coerceAtLeast(1) })
+
+    LaunchedEffect(pagerState.currentPage, videos.size) {
+        if (videos.isNotEmpty() && !loadingMore && pagerState.currentPage >= videos.size - 2) {
+            loadingMore = true
+            runCatching { TikwmRepository.fetchFeed(region = ModSettings.region, count = 10) }
+                .onSuccess { more ->
+                    val existing = videos.map { it.id }.toHashSet()
+                    videos = videos + more.filter { it.id !in existing }
+                }
+            loadingMore = false
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         when {
