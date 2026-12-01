@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Download
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +67,8 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.example.soontok.data.ModSettings
 import com.example.soontok.model.Video
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun VideoPage(
@@ -75,6 +80,8 @@ fun VideoPage(
     var liked by remember(video.id) { mutableStateOf(video.isLiked) }
     var bookmarked by remember(video.id) { mutableStateOf(false) }
     var showComments by remember(video.id) { mutableStateOf(false) }
+    var isDownloading by remember(video.id) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val exoPlayer = remember(video.videoUrl) {
         ExoPlayer.Builder(context).build().apply {
@@ -219,15 +226,21 @@ fun VideoPage(
                     icon = Icons.Filled.Download,
                     label = "Скачать",
                     onClick = {
-                        runCatching {
-                            val req = DownloadManager.Request(Uri.parse(video.videoUrl))
-                                .setTitle(video.description.take(40))
-                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "soontok_${video.id}.mp4")
-                            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                            dm.enqueue(req)
-                            Toast.makeText(context, "Скачивание началось", Toast.LENGTH_SHORT).show()
-                        }.onFailure { Toast.makeText(context, "Ошибка скачивания", Toast.LENGTH_SHORT).show() }
+                        if (isDownloading) return@ActionButton
+                        scope.launch {
+                            isDownloading = true
+                            runCatching {
+                                val req = DownloadManager.Request(Uri.parse(video.videoUrl))
+                                    .setTitle(video.description.take(40))
+                                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "soontok_${video.id}.mp4")
+                                val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                                dm.enqueue(req)
+                                Toast.makeText(context, "Скачивание началось", Toast.LENGTH_SHORT).show()
+                            }.onFailure { Toast.makeText(context, "Ошибка скачивания", Toast.LENGTH_SHORT).show() }
+                            delay(900)
+                            isDownloading = false
+                        }
                     }
                 )
                 ActionButton(
@@ -249,6 +262,23 @@ fun VideoPage(
                         }
                         context.startActivity(Intent.createChooser(intent, "Отправить видео"))
                     }
+                )
+            }
+        }
+
+        if (isDownloading) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(36.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    strokeWidth = 4.dp
                 )
             }
         }
