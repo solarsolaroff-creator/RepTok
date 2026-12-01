@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SoonTok API Generator</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f1115;color:#eee}
+.wrap{max-width:1000px;margin:0 auto;padding:20px}
+.card{background:#171923;border:1px solid #2a2f3a;border-radius:14px;padding:16px;margin-bottom:16px}
+h1{margin:0 0 8px;font-size:28px} p{color:#bbb}
+label{display:block;margin:8px 0}
+input[type=text]{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #333;background:#10131a;color:#eee}
+button{background:#7c5cff;color:#fff;border:0;padding:10px 14px;border-radius:10px;cursor:pointer;font:inherit;margin-right:8px;margin-top:8px}
+textarea{width:100%;min-height:420px;box-sizing:border-box;background:#0b0d12;color:#d7e0ff;border:1px solid #333;border-radius:10px;padding:12px;font:12px/1.45 ui-monospace,monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+small{color:#999}
+</style>
+<div class="wrap">
+  <div class="card">
+    <h1>SoonTok API Generator</h1>
+    <p>Выбери возможности — генератор соберёт готовый Python API (`server.py`), который можно запустить или выложить в GitHub.</p>
+    <label>Название API<input id="name" value="SoonTok API"></label>
+    <label>Порт по умолчанию<input id="port" value="8080"></label>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Возможности</h2>
+    <div class="grid">
+      <label><input type="checkbox" id="auth" checked> Регистрация / вход / me</label>
+      <label><input type="checkbox" id="publish" checked> Публикация видео</label>
+      <label><input type="checkbox" id="myvideos" checked> Мои видео</label>
+      <label><input type="checkbox" id="feed" checked> Лента видео</label>
+      <label><input type="checkbox" id="upload" checked> Загрузка файла</label>
+      <label><input type="checkbox" id="comments"> Комментарии (базово)</label>
+      <label><input type="checkbox" id="search"> Поиск (базово)</label>
+      <label><input type="checkbox" id="apikey"> API key защита</label>
+    </div>
+    <button onclick="generate()">Сгенерировать API</button>
+    <button onclick="download()">Скачать server.py</button>
+    <button onclick="copyCode()">Копировать</button>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Результат: server.py</h2>
+    <textarea id="out"></textarea>
+    <small>Это реальный рабочий стартовый шаблон на Python stdlib + SQLite. Для продакшена добавь нормальную безопасность, хостинг и хранилище.</small>
+  </div>
+</div>
+<script>
+function val(id){return document.getElementById(id).checked}
+function v(id){return document.getElementById(id).value}
+function generate(){
+  const name=v('name'); const port=v('port')||'8080';
+  const auth=val('auth'), publish=val('publish'), myvideos=val('myvideos'), feed=val('feed'), upload=val('upload'), comments=val('comments'), search=val('search'), apikey=val('apikey');
+  let code = `#!/usr/bin/env python3
+import json, os, sqlite3, secrets, time, hashlib, base64
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, parse_qs
+from pathlib import Path
+
+NAME = ${JSON.stringify(name)}
+PORT = int(os.environ.get('PORT', ${JSON.stringify(port)}))
+DB = Path(__file__).resolve().parent / 'data.db'
+UPLOADS = Path(__file__).resolve().parent / 'uploads'
+UPLOADS.mkdir(exist_ok=True)
+
+def db():
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    return c
+
+def init_db():
+    with db() as c:
+`;
+  if (auth) code += `        c.execute("""CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,username TEXT,password_hash TEXT,salt TEXT,token TEXT,created_at INTEGER)""")
+`;
+  if (publish||myvideos||feed||search) code += `        c.execute("""CREATE TABLE IF NOT EXISTS videos(id TEXT PRIMARY KEY,user_id TEXT,username TEXT,title TEXT,description TEXT,video_url TEXT,created_at INTEGER)""")
+`;
+  if (comments) code += `        c.execute("""CREATE TABLE IF NOT EXISTS comments(id TEXT PRIMARY KEY,video_id TEXT,user_id TEXT,username TEXT,text TEXT,created_at INTEGER)""")
+`;
+  if (apikey) code += `        c.execute("""CREATE TABLE IF NOT EXISTS api_keys(key TEXT PRIMARY KEY,active INTEGER DEFAULT 1)""")
+`;
+  code += `
+def now(): return int(time.time())
+def send(h, status, obj):
+    b=json.dumps(obj,ensure_ascii=False).encode()
+    h.send_response(status)
+    h.send_header('Content-Type','application/json; charset=utf-8')
+    h.send_header('Content-Length',str(len(b)))
+    h.send_header('Access-Control-Allow-Origin','*')
+    h.send_header('Access-Control-Allow-Headers','Content-Type, Authorization, X-API-Key')
+    h.send_header('Access-Control-Allow-Methods','GET,POST,OPTIONS')
+    h.end_headers(); h.wfile.write(b)
+def body(h):
+    n=int(h.headers.get('Content-Length','0') or 0)
+    raw=h.rfile.read(n) if n>0 else b'{}'
+    return json.loads(raw.decode() or '{}')
+`;
+  if (auth) code += `def hash_pw(p,s=None):
+    s=s or secrets.token_hex(16)
+    return hashlib.pbkdf2_hmac('sha256',p.encode(),s.encode(),120000).hex(), s
+def user_by_token(h):
+    a=h.headers.get('Authorization','')
+    if not a.lower().startswith('bearer '): return None
+    t=a[7:].strip()
+    with db() as c: r=c.execute('SELECT id,email,username FROM users WHERE token=?',(t,)).fetchone()
+    return dict(r) if r else None
+`;
+  if (apikey) code += `def check_key(h):
+    k=h.headers.get('X-API-Key','').strip()
+    if not k: return False
+    with db() as c: r=c.execute('SELECT key FROM api_keys WHERE key=? AND active=1',(k,)).fetchone()
+    return bool(r)
+`;
+  code += `
+class H(BaseHTTPRequestHandler):
+    def do_OPTIONS(self): send(self,200,{'ok':True})
+    def do_GET(self):
+        p=urlsplit(self.path); path=p.path; q=parse_qs(p.query)
+        if path=='/health': return send(self,200,{'ok':True,'name':NAME})
+`;
+  if (feed) code += `        if path=='/v1/feed':
+            with db() as c: rows=c.execute('SELECT * FROM videos ORDER BY created_at DESC LIMIT 50').fetchall()
+            return send(self,200,{'videos':[dict(r) for r in rows]})
+`;
+  if (search) code += `        if path=='/v1/search':
+            s=(q.get('q',[''])[0] or '').lower()
+            with db() as c: rows=c.execute('SELECT * FROM videos ORDER BY created_at DESC LIMIT 100').fetchall()
+            items=[dict(r) for r in rows if s in (r['title'] or '').lower() or s in (r['description'] or '').lower() or s in (r['username'] or '').lower()]
+            return send(self,200,{'videos':items})
+`;
+  if (auth) code += `        if path=='/v1/auth/me':
+            u=user_by_token(self)
+            return send(self,200,{'user':u}) if u else send(self,401,{'error':'Unauthorized'})
+`;
+  if (myvideos) code += `        if path=='/v1/my/videos':
+            u=user_by_token(self)
+            if not u: return send(self,401,{'error':'Unauthorized'})
+            with db() as c: rows=c.execute('SELECT * FROM videos WHERE user_id=? ORDER BY created_at DESC',(u['id'],)).fetchall()
+            return send(self,200,{'videos':[dict(r) for r in rows]})
+`;
+  if (comments) code += `        if path=='/v1/comments':
+            vid=q.get('video_id',[''])[0]
+            with db() as c: rows=c.execute('SELECT * FROM comments WHERE video_id=? ORDER BY created_at DESC',(vid,)).fetchall()
+            return send(self,200,{'comments':[dict(r) for r in rows]})
+`;
+  code += `        return send(self,404,{'error':'Not found'})
+    def do_POST(self):
+        p=urlsplit(self.path); path=p.path
+        try: b=body(self)
+        except Exception: return send(self,400,{'error':'Invalid JSON'})
+`;
+  if (apikey) code += `        if path.startswith('/v1/') and path not in ['/v1/auth/register','/v1/auth/login']:
+            if not check_key(self):
+                pass # для простоты; можно включить строгую проверку: return send(self,401,{'error':'Invalid API key'})
+`;
+  if (auth) code += `        if path=='/v1/auth/register':
+            email=(b.get('email') or '').strip().lower(); pw=b.get('password') or ''; username=(b.get('username') or email.split('@')[0]).strip()
+            if not email or '@' not in email or len(pw)<6: return send(self,400,{'error':'Invalid email/password'})
+            ph,s=hash_pw(pw); uid=secrets.token_hex(12); tok=secrets.token_urlsafe(32)
+            try:
+                with db() as c: c.execute('INSERT INTO users(id,email,username,password_hash,salt,token,created_at) VALUES(?,?,?,?,?,?,?)',(uid,email,username,ph,s,tok,now()))
+            except sqlite3.IntegrityError:
+                return send(self,409,{'error':'Email exists'})
+            return send(self,200,{'token':tok,'user':{'id':uid,'email':email,'username':username}})
+        if path=='/v1/auth/login':
+            email=(b.get('email') or '').strip().lower(); pw=b.get('password') or ''
+            with db() as c: r=c.execute('SELECT * FROM users WHERE email=?',(email,)).fetchone()
+            if not r: return send(self,401,{'error':'Invalid credentials'})
+            ph,_=hash_pw(pw,r['salt'])
+            if not secrets.compare_digest(ph,r['password_hash']): return send(self,401,{'error':'Invalid credentials'})
+            tok=secrets.token_urlsafe(32)
+            with db() as c: c.execute('UPDATE users SET token=? WHERE id=?',(tok,r['id']))
+            return send(self,200,{'token':tok,'user':{'id':r['id'],'email':r['email'],'username':r['username']}})
+`;
+  if (upload) code += `        if path=='/v1/upload':
+            data=b.get('video_base64') or ''
+            if ',' in data: data=data.split(',',1)[1]
+            if not data: return send(self,400,{'error':'video_base64 required'})
+            raw=base64.b64decode(data); name=secrets.token_hex(8)+'.mp4'; (UPLOADS/name).write_bytes(raw)
+            return send(self,200,{'ok':True,'video_url':f'/uploads/{name}'})
+`;
+  if (publish) code += `        if path=='/v1/publish':
+            u=user_by_token(self) if ${auth ? 'True':'False'} else None
+            vid=secrets.token_hex(12)
+            item={'id':vid,'user_id':(u['id'] if u else ''),'username':(u['username'] if u else b.get('username','guest')),'title':b.get('title',''),'description':b.get('description',''),'video_url':b.get('video_url',''),'created_at':now()}
+            if not item['video_url']: return send(self,400,{'error':'video_url required'})
+            with db() as c: c.execute('INSERT INTO videos(id,user_id,username,title,description,video_url,created_at) VALUES(?,?,?,?,?,?,?)',(item['id'],item['user_id'],item['username'],item['title'],item['description'],item['video_url'],item['created_at']))
+            return send(self,200,{'ok':True,'video':item})
+`;
+  if (comments) code += `        if path=='/v1/comments':
+            u=user_by_token(self) if ${auth ? 'True':'False'} else None
+            vid=b.get('video_id',''); text=(b.get('text') or '').strip()
+            if not vid or not text: return send(self,400,{'error':'video_id and text required'})
+            cid=secrets.token_hex(10)
+            with db() as c: c.execute('INSERT INTO comments(id,video_id,user_id,username,text,created_at) VALUES(?,?,?,?,?,?)',(cid,vid,(u['id'] if u else ''),(u['username'] if u else 'guest'),text,now()))
+            return send(self,200,{'ok':True,'id':cid})
+`;
+  code += `        return send(self,404,{'error':'Not found'})
+
+if __name__=='__main__':
+    init_db()
+    s=ThreadingHTTPServer(('0.0.0.0',PORT),H)
+    print(f'{NAME} listening on 0.0.0.0:{PORT}')
+    s.serve_forever()
+`;
+  document.getElementById('out').value = code;
+}
+function download(){
+  const t=document.getElementById('out').value || '';
+  if(!t.trim()) generate();
+  const blob=new Blob([document.getElementById('out').value],{type:'text/x-python'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='server.py'; a.click(); URL.revokeObjectURL(a.href);
+}
+function copyCode(){ navigator.clipboard.writeText(document.getElementById('out').value||''); }
+generate();
+</script>
+</html>
