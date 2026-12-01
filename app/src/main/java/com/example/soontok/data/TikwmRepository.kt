@@ -26,9 +26,6 @@ object TikwmRepository {
     private val rapidApiHost get() = BuildConfig.RAPIDAPI_HOST.trim()
 
     suspend fun fetchFeed(region: String = "US", count: Int = 10): List<Video> = withContext(Dispatchers.IO) {
-        val supabase = runCatching { SupabaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() }
-        if (supabase != null) return@withContext supabase
-
         val rapid = if (rapidApiKey.isNotBlank() && rapidApiHost.isNotBlank()) {
             runCatching { fetchFeedFromRapidApi(region, count) }.getOrNull()?.takeIf { it.isNotEmpty() }
         } else null
@@ -39,11 +36,15 @@ object TikwmRepository {
         } else null
         if (pb != null) return@withContext pb
 
-        if (ModSettings.useBackend) {
-            runCatching { fetchFeedFromBackend(region, count) }.getOrElse { fetchFeedFromTikwm(region, count) }
-        } else {
-            fetchFeedFromTikwm(region, count)
-        }
+        val main = if (ModSettings.useBackend) {
+            runCatching { fetchFeedFromBackend(region, count) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        } else null
+        if (main != null) return@withContext main
+
+        val tikwm = runCatching { fetchFeedFromTikwm(region, count) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        if (tikwm != null) return@withContext tikwm
+
+        runCatching { SupabaseRepository.fetchFeed(count) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: emptyList()
     }
 
     suspend fun searchVideos(query: String, cursor: Int = 0, count: Int = 10): List<Video> = withContext(Dispatchers.IO) {

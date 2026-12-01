@@ -35,12 +35,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.soontok.data.AuthRepository
 import com.example.soontok.data.MockData
 
 @Composable
-fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}) {
-    val user = MockData.currentUser
-    val videos = MockData.videos
+fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}, onOpenAuth: () -> Unit = {}) {
+    val loggedIn = AuthRepository.isLoggedIn()
+    val displayName = if (loggedIn) (AuthRepository.userEmail ?: "Аккаунт") else "Гость"
+    val username = if (loggedIn) (AuthRepository.userEmail ?: "") else "Не выполнен вход"
+    val avatar = "https://i.pravatar.cc/150?img=3"
+    val videos = emptyList<com.example.soontok.model.Video>()
 
     Column(
         modifier = modifier
@@ -63,8 +67,8 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
             }
         }
         AsyncImage(
-            model = user.avatarUrl,
-            contentDescription = user.displayName,
+            model = avatar,
+            contentDescription = displayName,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .offset(y = (-48).dp)
@@ -74,12 +78,12 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
         )
         Spacer(Modifier.height((-24).dp))
         Text(
-            text = user.displayName,
+            text = displayName,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            text = user.username,
+            text = username,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -99,11 +103,11 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
             modifier = Modifier.padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(onClick = {}, modifier = Modifier.weight(1f)) {
-                Text("Редактировать")
+            Button(onClick = { if (loggedIn) {} else onOpenAuth() }, modifier = Modifier.weight(1f)) {
+                Text(if (loggedIn) "Редактировать" else "Войти")
             }
-            OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) {
-                Text("Поделиться")
+            OutlinedButton(onClick = { if (loggedIn) AuthRepository.signOut() else onOpenAuth() }, modifier = Modifier.weight(1f)) {
+                Text(if (loggedIn) "Выйти" else "Регистрация")
             }
         }
 

@@ -89,7 +89,7 @@ fun SoonTokApp() {
             composable(AppDestination.Discover.route) { DiscoverScreen() }
             composable(AppDestination.Create.route) { CreateScreen() }
             composable(AppDestination.Inbox.route) { InboxScreen() }
-            composable(AppDestination.Profile.route) { ProfileScreen(onOpenSettings = { navController.navigate("settings") }) }
+            composable(AppDestination.Profile.route) { ProfileScreen(onOpenSettings = { navController.navigate("settings") }, onOpenAuth = { navController.navigate("auth") }) }
             composable("settings") { SettingsScreen(onBack = { navController.popBackStack() }, onOpenAuth = { navController.navigate("auth") }) }
             composable("auth") { AuthScreen(onAuthed = { navController.popBackStack() }, onBack = { navController.popBackStack() }) }
         }
