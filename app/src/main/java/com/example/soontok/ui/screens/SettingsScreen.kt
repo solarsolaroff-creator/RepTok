@@ -84,22 +84,22 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}) {
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { onOpenAuth() }) { NavRow(if (AuthRepository.isLoggedIn()) "Аккаунт: ${AuthRepository.userEmail ?: "вход выполнен"}" else "Войти / Регистрация", "Email, username, телефон") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { if (AuthRepository.isLoggedIn()) showPasswordDialog = true else onOpenAuth() }) { NavRow("Смена пароля", "Изменить пароль аккаунта") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { showRegionDialog = true }) { NavRow("Регион контента", "Текущий: ${ModSettings.region}") } }
-            item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") }
-            item { NavRow("Безопасность и вход", "Устройства и активность") }
+            item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") { msg = "Раздел в разработке" } }
+            item { NavRow("Безопасность и вход", "Устройства и активность") { msg = "Раздел в разработке" } }
 
             item { SectionTitle("Контент и отображение") }
-            item { NavRow("Уведомления", "Push-уведомления и inbox") }
-            item { NavRow("Язык", "Язык приложения") }
-            item { NavRow("Экранное время", "Ограничения и перерывы") }
-            item { NavRow("Контент", "Фильтры и предпочтения") }
+            item { NavRow("Уведомления", "Push-уведомления и inbox") { msg = "Раздел в разработке" } }
+            item { NavRow("Язык", "Язык приложения") { msg = "Раздел в разработке" } }
+            item { NavRow("Экранное время", "Ограничения и перерывы") { msg = "Раздел в разработке" } }
+            item { NavRow("Контент", "Фильтры и предпочтения") { msg = "Раздел в разработке" } }
 
             item { SectionTitle("Кэш и данные") }
-            item { NavRow("Освободить место", "Очистка кэша и загрузок") }
-            item { NavRow("Экономия трафика", "Меньше данных при просмотре") }
+            item { NavRow("Освободить место", "Очистка кэша и загрузок") { msg = "Раздел в разработке" } }
+            item { NavRow("Экономия трафика", "Меньше данных при просмотре") { msg = "Раздел в разработке" } }
 
             item { SectionTitle("О приложении") }
-            item { NavRow("SoonTok", "Material You TikTok-клиент") }
-            item { NavRow("Лицензия", "MIT") }
+            item { NavRow("SoonTok", "Material You TikTok-клиент") { msg = "SoonTok v1.0.0" } }
+            item { NavRow("Лицензия", "MIT") { msg = "MIT License © 2026 solarsolaroff-creator" } }
             item { Spacer(Modifier.padding(bottom = 24.dp)) }
         }
     }
@@ -122,6 +122,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}) {
             confirmButton = {},
             dismissButton = { TextButton(onClick = { showRegionDialog = false }) { Text("Закрыть") } }
         )
+    }
+    if (msg != null) {
+        AlertDialog(onDismissRequest = { msg = null }, title = { Text("Инфо") }, text = { Text(msg!!) }, confirmButton = { TextButton(onClick = { msg = null }) { Text("OK") } })
     }
 }
 
@@ -156,11 +159,11 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onCheck
 }
 
 @Composable
-private fun NavRow(title: String, subtitle: String) {
+private fun NavRow(title: String, subtitle: String, onClick: () -> Unit = {}) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { }
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

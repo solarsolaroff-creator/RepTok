@@ -30,6 +30,7 @@ import com.example.soontok.ui.screens.InboxScreen
 import com.example.soontok.ui.screens.ProfileScreen
 import com.example.soontok.ui.screens.SettingsScreen
 import com.example.soontok.ui.screens.AuthScreen
+import com.example.soontok.ui.screens.CreateScreen
 import com.example.soontok.ui.theme.SoonTokTheme
 
 class MainActivity : ComponentActivity() {
@@ -96,16 +97,3 @@ fun SoonTokApp() {
     }
 }
 
-@Composable
-private fun CreateScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "Экран создания видео",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
-}
