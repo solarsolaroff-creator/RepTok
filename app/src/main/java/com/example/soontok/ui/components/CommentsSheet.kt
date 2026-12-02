@@ -16,7 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -82,6 +86,7 @@ fun CommentsSheet(video: Video, onDismiss: () -> Unit) {
 
 @Composable
 private fun CommentRow(comment: Comment) {
+    var reposted by remember(comment.id) { mutableStateOf(false) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         AsyncImage(
             model = comment.user.avatarUrl,
@@ -112,7 +117,14 @@ private fun CommentRow(comment: Comment) {
                 AsyncImage(model = sticker, contentDescription = "sticker", modifier = Modifier.size(88.dp))
             }
             Spacer(Modifier.height(4.dp))
-            Text("${comment.likes} лайков", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${comment.likes} лайков", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(12.dp))
+                IconButton(onClick = { reposted = !reposted }, modifier = Modifier.size(28.dp)) {
+                    Icon(Icons.Filled.Repeat, contentDescription = "Репост", tint = if (reposted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                }
+                Text(if (reposted) "1" else "0", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

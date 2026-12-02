@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -86,6 +87,7 @@ fun VideoPage(
     var showComments by remember(video.id) { mutableStateOf(false) }
     var isDownloading by remember(video.id) { mutableStateOf(false) }
     var isFullscreen by remember(video.id) { mutableStateOf(false) }
+    var reposted by remember(video.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val exoPlayer = remember(video.videoUrl) {
@@ -231,6 +233,12 @@ fun VideoPage(
                     icon = Icons.Filled.Fullscreen,
                     label = "Экран",
                     onClick = { isFullscreen = true }
+                )
+                ActionButton(
+                    icon = Icons.Filled.Repeat,
+                    label = if (reposted) "Репостнуто" else "Репост",
+                    tint = if (reposted) MaterialTheme.colorScheme.primaryContainer else Color.White,
+                    onClick = { reposted = !reposted }
                 )
                 ActionButton(
                     icon = Icons.Filled.Download,
