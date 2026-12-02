@@ -42,8 +42,8 @@ import com.example.soontok.data.ModSettings
 @Composable
 fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}, onOpenAuth: () -> Unit = {}) {
     val loggedIn = AuthRepository.isLoggedIn()
-    val displayName = if (loggedIn) (AuthRepository.userEmail ?: "Аккаунт") else "Гость"
-    val username = if (loggedIn) (AuthRepository.userEmail ?: "") else "Не выполнен вход"
+    val displayName = if (loggedIn) (AuthRepository.username ?: AuthRepository.userEmail ?: "Аккаунт") else "Войдите в аккаунт"
+    val username = if (loggedIn) (AuthRepository.userEmail ?: "") else "Чтобы публиковать видео и комментировать"
     val avatar = "https://i.pravatar.cc/150?img=3"
     val videos = emptyList<com.example.soontok.model.Video>()
 
@@ -102,9 +102,9 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            StatBlock("128", "Подписки")
-            StatBlock("4,302", "Подписчики")
-            StatBlock("24.8K", "Лайки")
+            StatBlock("0", "Подписки")
+            StatBlock("0", "Подписчики")
+            StatBlock("0", "Лайки")
         }
 
         Spacer(Modifier.height(20.dp))
@@ -112,7 +112,7 @@ fun ProfileScreen(modifier: Modifier = Modifier, onOpenSettings: () -> Unit = {}
             modifier = Modifier.padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(onClick = { if (loggedIn) {} else onOpenAuth() }, modifier = Modifier.weight(1f)) {
+            Button(onClick = { if (loggedIn) onOpenSettings() else onOpenAuth() }, modifier = Modifier.weight(1f)) {
                 Text(if (loggedIn) "Редактировать" else "Войти")
             }
             OutlinedButton(onClick = { if (loggedIn) AuthRepository.signOut() else onOpenAuth() }, modifier = Modifier.weight(1f)) {
