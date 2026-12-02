@@ -38,9 +38,13 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           REPTOK_BACKEND_URL: ${{ secrets.REPTOK_BACKEND_URL }}
           REPTOK_API_KEY: ${{ secrets.REPTOK_API_KEY }}
+          SOONTOK_BACKEND_URL: ${{ secrets.SOONTOK_BACKEND_URL }}
+          SOONTOK_API_KEY: ${{ secrets.SOONTOK_API_KEY }}
           POCKETBASE_URL: ${{ secrets.POCKETBASE_URL }}
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           RAPIDAPI_HOST: ${{ secrets.RAPIDAPI_HOST }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_REDIRECT_URI: ${{ secrets.TIKTOK_REDIRECT_URI }}
         run: gradle :app:assembleDebug
 
       - name: Upload APK
