@@ -81,6 +81,7 @@ private suspend fun publishVideo(uri: Uri, title: String, description: String): 
     runCatching {
         val base = BuildConfig.SOONTOK_BACKEND_URL.trim().removeSuffix("/")
         val key = BuildConfig.SOONTOK_API_KEY.trim()
+        if (base.isBlank()) error("SOONTOK_BACKEND_URL не настроен")
         val body = JSONObject()
             .put("title", title)
             .put("description", description)
