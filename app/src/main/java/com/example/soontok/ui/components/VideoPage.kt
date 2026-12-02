@@ -29,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Share
@@ -59,6 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -81,6 +85,7 @@ fun VideoPage(
     var bookmarked by remember(video.id) { mutableStateOf(false) }
     var showComments by remember(video.id) { mutableStateOf(false) }
     var isDownloading by remember(video.id) { mutableStateOf(false) }
+    var isFullscreen by remember(video.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val exoPlayer = remember(video.videoUrl) {
@@ -223,6 +228,11 @@ fun VideoPage(
                     onClick = { bookmarked = !bookmarked }
                 )
                 ActionButton(
+                    icon = Icons.Filled.Fullscreen,
+                    label = "Экран",
+                    onClick = { isFullscreen = true }
+                )
+                ActionButton(
                     icon = Icons.Filled.Download,
                     label = "Скачать",
                     onClick = {
@@ -280,6 +290,28 @@ fun VideoPage(
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 4.dp
                 )
+            }
+        }
+
+        if (isFullscreen) {
+            Dialog(onDismissRequest = { isFullscreen = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    AndroidView(
+                        factory = {
+                            PlayerView(it).apply {
+                                player = exoPlayer
+                                useController = true
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        update = { it.player = exoPlayer }
+                    )
+                    androidx.compose.material3.IconButton(onClick = { isFullscreen = false }, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+                        Icon(Icons.Filled.FullscreenExit, contentDescription = "Закрыть", tint = Color.White)
+                    }
+                }
             }
         }
 
