@@ -1,5 +1,8 @@
 package com.example.soontok.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.soontok.BuildConfig
 import com.example.soontok.data.AuthRepository
 import kotlinx.coroutines.launch
 
@@ -41,6 +46,7 @@ fun AuthScreen(onAuthed: () -> Unit, onBack: () -> Unit) {
     var msg by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(if (isRegister) "Регистрация" else "Вход") }, navigationIcon = {
@@ -84,6 +90,27 @@ fun AuthScreen(onAuthed: () -> Unit, onBack: () -> Unit) {
 
             OutlinedButton(onClick = { isRegister = !isRegister; msg = null }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (isRegister) "Уже есть аккаунт? Войти" else "Нет аккаунта? Регистрация")
+            }
+
+            OutlinedButton(onClick = {
+                val clientKey = BuildConfig.TIKTOK_CLIENT_KEY.trim()
+                val redirectUri = BuildConfig.TIKTOK_REDIRECT_URI.trim()
+                if (clientKey.isBlank() || redirectUri.isBlank()) {
+                    msg = "TIKTOK_CLIENT_KEY / TIKTOK_REDIRECT_URI не настроены"
+                    return@OutlinedButton
+                }
+                val state = java.util.UUID.randomUUID().toString()
+                val url = "https://www.tiktok.com/v2/auth/authorize/?" +
+                    "client_key=" + Uri.encode(clientKey) +
+                    "&scope=" + Uri.encode("user.info.basic") +
+                    "&response_type=code" +
+                    "&redirect_uri=" + Uri.encode(redirectUri) +
+                    "&state=" + Uri.encode(state)
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }.onFailure { msg = "Не удалось открыть TikTok: ${it.message}" }
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text("Войти через TikTok")
             }
             Spacer(Modifier.height(8.dp))
         }

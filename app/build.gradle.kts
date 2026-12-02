@@ -17,6 +17,8 @@ val rapidApiKey = (localProps.getProperty("RAPIDAPI_KEY") ?: System.getenv("RAPI
 val rapidApiHost = (localProps.getProperty("RAPIDAPI_HOST") ?: System.getenv("RAPIDAPI_HOST") ?: "").trim()
 val supabaseUrl = (localProps.getProperty("SUPABASE_URL") ?: System.getenv("SUPABASE_URL") ?: "").trim().removeSuffix("/")
 val supabaseAnonKey = (localProps.getProperty("SUPABASE_ANON_KEY") ?: System.getenv("SUPABASE_ANON_KEY") ?: "").trim()
+val tiktokClientKey = (localProps.getProperty("TIKTOK_CLIENT_KEY") ?: System.getenv("TIKTOK_CLIENT_KEY") ?: "").trim()
+val tiktokRedirectUri = (localProps.getProperty("TIKTOK_REDIRECT_URI") ?: System.getenv("TIKTOK_REDIRECT_URI") ?: "").trim()
 
 android {
     namespace = "com.example.soontok"
@@ -37,6 +39,8 @@ android {
         buildConfigField("String", "RAPIDAPI_HOST", "\"${rapidApiHost}\"")
         buildConfigField("String", "SUPABASE_URL", "\"${supabaseUrl}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\"")
+        buildConfigField("String", "TIKTOK_CLIENT_KEY", "\"${tiktokClientKey}\"")
+        buildConfigField("String", "TIKTOK_REDIRECT_URI", "\"${tiktokRedirectUri}\"")
 
         vectorDrawables {
             useSupportLibrary = true
