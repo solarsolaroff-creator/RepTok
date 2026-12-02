@@ -3,6 +3,7 @@ package com.example.soontok.data
 import android.content.Context
 import com.example.soontok.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -30,6 +31,8 @@ object AuthRepository {
     @Volatile var userId: String? = null
     @Volatile var userEmail: String? = null
     @Volatile var username: String? = null
+
+    val pendingTikTokCode = MutableStateFlow<String?>(null)
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -162,6 +165,27 @@ object AuthRepository {
                 val raw = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) error(parseError(raw))
             }
+        }
+    }
+
+    suspend fun signInWithTikTokCode(code: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!backendConfigured()) error("SOONTOK_BACKEND_URL не настроен")
+            val body = JSONObject().put("code", code).put("redirect_uri", BuildConfig.TIKTOK_REDIRECT_URI)
+                .toString().toRequestBody(jsonType)
+            val b = Request.Builder().url("$backendBase/v1/auth/tiktok").post(body).header("Content-Type", "application/json")
+            if (backendKey.isNotBlank()) b.header("X-API-Key", backendKey)
+            client.newCall(b.build()).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) error(parseError(raw))
+                val json = JSONObject(raw)
+                accessToken = json.optString("token").takeIf { it.isNotBlank() }
+                val user = json.optJSONObject("user")
+                userId = user?.optString("id")
+                userEmail = user?.optString("email")
+                username = user?.optString("username")
+            }
+            persist()
         }
     }
 

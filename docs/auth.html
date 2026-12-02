@@ -1,11 +1,31 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SoonTok Auth Callback</title>
-<body style="font-family:system-ui,sans-serif;padding:24px">
-  <h2>SoonTok TikTok Login Callback</h2>
-  <p>You can close this page and return to the app.</p>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SoonTok TikTok Login</title>
+<body style="font-family:system-ui,sans-serif;padding:24px;max-width:720px;margin:0 auto">
+  <h2>SoonTok: вход через TikTok</h2>
+  <p id="status">Обрабатываем авторизацию...</p>
+  <p><a id="open" href="#">Открыть SoonTok</a></p>
+  <pre id="dbg" style="white-space:pre-wrap;word-break:break-all;background:#f5f5f5;padding:12px;border-radius:8px"></pre>
   <script>
-    // TikTok may redirect here with query params; app handles via App Link/deeplink.
-    document.body.insertAdjacentHTML('beforeend','<pre>'+location.href.replace(/</g,'&lt;')+'</pre>');
+    const p = new URLSearchParams(location.search);
+    const code = p.get('code') || '';
+    const state = p.get('state') || '';
+    const err = p.get('error') || p.get('error_description') || '';
+    const dbg = document.getElementById('dbg');
+    dbg.textContent = location.href;
+    const status = document.getElementById('status');
+    const open = document.getElementById('open');
+    if (err) {
+      status.textContent = 'Ошибка авторизации: ' + err;
+      open.style.display = 'none';
+    } else if (code) {
+      const deeplink = 'soontok://auth/tiktok?' + p.toString();
+      open.href = deeplink;
+      status.textContent = 'Авторизация получена. Открываю приложение SoonTok...';
+      setTimeout(() => { location.href = deeplink; }, 300);
+    } else {
+      status.textContent = 'Код авторизации не найден. Вернитесь в приложение и попробуйте снова.';
+      open.style.display = 'none';
+    }
   </script>
 </body></html>

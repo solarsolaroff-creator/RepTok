@@ -48,6 +48,18 @@ fun AuthScreen(onAuthed: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    LaunchedEffect(Unit) {
+        AuthRepository.pendingTikTokCode.collect { code ->
+            if (code.isNullOrBlank()) return@collect
+            AuthRepository.pendingTikTokCode.value = null
+            loading = true
+            msg = null
+            val r = AuthRepository.signInWithTikTokCode(code)
+            loading = false
+            r.onSuccess { onAuthed() }.onFailure { msg = it.message }
+        }
+    }
+
     Scaffold(topBar = {
         TopAppBar(title = { Text(if (isRegister) "Регистрация" else "Вход") }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }

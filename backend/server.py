@@ -89,6 +89,10 @@ def init_db():
                 created_at INTEGER NOT NULL
             )
         """)
+        try:
+            conn.execute("ALTER TABLE users ADD COLUMN tiktok_open_id TEXT")
+        except Exception:
+            pass
 
 
 def now_ts():
@@ -475,6 +479,65 @@ try{const r=await fetch(url,{headers:key?{'X-API-Key':key}:{}});const t=await r.
             with db() as conn:
                 conn.execute("UPDATE users SET token=? WHERE id=?", (token, row["id"]))
             return self._send(200, {"token": token, "user": {"id": row["id"], "email": row["email"], "username": row["username"]}})
+
+        if path == "/v1/auth/tiktok":
+            code = str(body.get("code", "")).strip()
+            redirect_uri = str(body.get("redirect_uri", "")).strip() or os.environ.get("TIKTOK_REDIRECT_URI", "").strip()
+            client_key = os.environ.get("TIKTOK_CLIENT_KEY", "").strip()
+            client_secret = os.environ.get("TIKTOK_CLIENT_SECRET", "").strip()
+            if not code:
+                return self._send(400, {"error": "code is required"})
+            if not client_key or not client_secret or not redirect_uri:
+                return self._send(500, {"error": "TikTok OAuth is not configured on server (TIKTOK_CLIENT_KEY/SECRET/REDIRECT_URI)"})
+            token_data = urllib.parse.urlencode({
+                "client_key": client_key,
+                "client_secret": client_secret,
+                "code": code,
+                "grant_type": "authorization_code",
+                "redirect_uri": redirect_uri,
+            }).encode()
+            token_req = urllib.request.Request("https://open.tiktokapis.com/v2/oauth/token/", data=token_data, headers={"Content-Type": "application/x-www-form-urlencoded"})
+            try:
+                with urllib.request.urlopen(token_req, timeout=20) as resp:
+                    token_json = json.loads(resp.read().decode())
+            except Exception as e:
+                return self._send(400, {"error": f"Token exchange failed: {e}"})
+            access = token_json.get("access_token") or ""
+            open_id = token_json.get("open_id") or ""
+            if not access:
+                return self._send(400, {"error": "TikTok token exchange failed", "detail": token_json})
+            # fetch user info
+            display_name = "TikTok User"
+            avatar = ""
+            try:
+                info_url = "https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name"
+                info_req = urllib.request.Request(info_url, headers={"Authorization": f"Bearer {access}"})
+                with urllib.request.urlopen(info_req, timeout=20) as resp:
+                    info_json = json.loads(resp.read().decode())
+                u = (((info_json or {}).get("data") or {}).get("user") or {})
+                display_name = str(u.get("display_name") or display_name)
+                avatar = str(u.get("avatar_url") or "")
+                open_id = str(u.get("open_id") or open_id)
+            except Exception:
+                pass
+            if not open_id:
+                return self._send(400, {"error": "TikTok open_id missing"})
+            with db() as conn:
+                row = conn.execute("SELECT * FROM users WHERE tiktok_open_id=?", (open_id,)).fetchone()
+                token = make_token()
+                if row:
+                    conn.execute("UPDATE users SET token=?, username=? WHERE id=?", (token, display_name or row["username"], row["id"]))
+                    uid = row["id"]
+                    email = row["email"]
+                    username = display_name or row["username"]
+                else:
+                    uid = secrets.token_hex(12)
+                    email = f"tiktok_{open_id}@soontok.local"
+                    username = display_name or f"tiktok_{open_id[:8]}"
+                    pw_hash, salt = hash_password(secrets.token_hex(16))
+                    conn.execute("INSERT INTO users(id,email,username,password_hash,salt,token,created_at,tiktok_open_id) VALUES(?,?,?,?,?,?,?,?)",
+                                 (uid, email, username, pw_hash, salt, token, now_ts(), open_id))
+            return self._send(200, {"token": token, "user": {"id": uid, "email": email, "username": username, "avatar": avatar, "provider": "tiktok"}})
 
         # Protected endpoints: allow API key or user bearer
         ok, err = check_key(get_api_key(self, query, body))

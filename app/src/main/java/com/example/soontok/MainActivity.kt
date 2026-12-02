@@ -1,5 +1,6 @@
 package com.example.soontok
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -43,10 +44,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ModSettings.init(applicationContext)
         AuthRepository.init(applicationContext)
+        handleTikTokIntent(intent)
         enableEdgeToEdge()
         setContent {
             SoonTokTheme {
                 SoonTokApp()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleTikTokIntent(intent)
+    }
+
+    private fun handleTikTokIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "soontok" && data.host == "auth") {
+            val code = data.getQueryParameter("code")
+            if (!code.isNullOrBlank()) {
+                AuthRepository.pendingTikTokCode.value = code
             }
         }
     }
