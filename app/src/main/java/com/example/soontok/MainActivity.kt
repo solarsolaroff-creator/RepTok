@@ -33,6 +33,7 @@ import com.example.soontok.ui.screens.SettingsDetailScreen
 import com.example.soontok.ui.screens.settingsDetailItems
 import com.example.soontok.ui.screens.AuthScreen
 import com.example.soontok.ui.screens.CreateScreen
+import com.example.soontok.data.AuthRepository
 import com.example.soontok.data.ModSettings
 import com.example.soontok.ui.theme.SoonTokTheme
 
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ModSettings.init(applicationContext)
+        AuthRepository.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             SoonTokTheme {

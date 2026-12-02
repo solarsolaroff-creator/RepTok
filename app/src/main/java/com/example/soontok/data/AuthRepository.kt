@@ -1,5 +1,6 @@
 package com.example.soontok.data
 
+import android.content.Context
 import com.example.soontok.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,10 +19,36 @@ object AuthRepository {
     private val backendKey get() = BuildConfig.SOONTOK_API_KEY.trim()
     private val jsonType = "application/json".toMediaType()
 
+    private const val PREFS = "soontok_auth"
+    private const val K_TOKEN = "token"
+    private const val K_USER_ID = "user_id"
+    private const val K_EMAIL = "email"
+    private const val K_USERNAME = "username"
+    @Volatile private var appContext: Context? = null
+
     @Volatile var accessToken: String? = null
     @Volatile var userId: String? = null
     @Volatile var userEmail: String? = null
     @Volatile var username: String? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+        val p = prefs() ?: return
+        accessToken = p.getString(K_TOKEN, null)
+        userId = p.getString(K_USER_ID, null)
+        userEmail = p.getString(K_EMAIL, null)
+        username = p.getString(K_USERNAME, null)
+    }
+
+    private fun prefs() = appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun persist() {
+        prefs()?.edit()
+            ?.putString(K_TOKEN, accessToken)
+            ?.putString(K_USER_ID, userId)
+            ?.putString(K_EMAIL, userEmail)
+            ?.putString(K_USERNAME, username)
+            ?.apply()
+    }
 
     fun isLoggedIn() = !accessToken.isNullOrBlank()
 
@@ -46,6 +73,7 @@ object AuthRepository {
                 userEmail = user?.optString("email")
                 username = user?.optJSONObject("user_metadata")?.optString("username")
             }
+            persist()
         }
     }
 
@@ -67,6 +95,7 @@ object AuthRepository {
                 userEmail = user?.optString("email")
                 username = user?.optJSONObject("user_metadata")?.optString("username")
             }
+            persist()
         }
     }
 
@@ -85,6 +114,7 @@ object AuthRepository {
             userEmail = user?.optString("email")
             username = user?.optString("username")
         }
+        persist()
     }
 
     private fun signInBackend(email: String, password: String) {
@@ -101,6 +131,7 @@ object AuthRepository {
             userEmail = user?.optString("email")
             username = user?.optString("username")
         }
+        persist()
     }
 
     suspend fun signInPhoneOtp(phone: String): Result<Unit> = withContext(Dispatchers.IO) {
@@ -134,7 +165,7 @@ object AuthRepository {
         }
     }
 
-    fun signOut() { accessToken = null; userId = null; userEmail = null; username = null }
+    fun signOut() { accessToken = null; userId = null; userEmail = null; username = null; persist() }
 
     private fun ensureSupabaseConfigured() {
         if (supabaseBase.isBlank() || supabaseKey.isBlank()) error("Supabase не настроен (SUPABASE_URL/SUPABASE_ANON_KEY). В CI добавь GitHub Secrets.")
