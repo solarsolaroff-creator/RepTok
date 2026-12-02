@@ -18,12 +18,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,10 +42,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.soontok.data.AuthRepository
 import com.example.soontok.data.TikwmRepository
 import com.example.soontok.model.Comment
 import com.example.soontok.model.User
 import com.example.soontok.model.Video
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,10 +55,13 @@ fun CommentsSheet(video: Video, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var loading by remember { mutableStateOf(true) }
     var comments by remember { mutableStateOf<List<Comment>>(emptyList()) }
+    var input by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val videoUrl = "https://www.tiktok.com/${video.author.username}/video/${video.id}"
 
     LaunchedEffect(video.id) {
-        val url = "https://www.tiktok.com/${video.author.username}/video/${video.id}"
-        comments = runCatching { TikwmRepository.fetchComments(url) }
+        comments = runCatching { TikwmRepository.fetchComments(videoUrl) }
             .getOrDefault(emptyList())
             .ifEmpty { demoComments() }
         loading = false
@@ -72,13 +80,31 @@ fun CommentsSheet(video: Video, onDismiss: () -> Unit) {
                     CircularProgressIndicator()
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    items(comments, key = { it.id }) { comment ->
+                LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
+                    items(comments, key = { it.id + it.text }) { comment ->
                         CommentRow(comment)
                         Spacer(Modifier.height(14.dp))
                     }
-                    item { Spacer(Modifier.height(24.dp)) }
+                    item { Spacer(Modifier.height(8.dp)) }
                 }
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(input, { input = it }, modifier = Modifier.weight(1f), placeholder = { Text("Написать комментарий...") }, singleLine = true)
+                Spacer(Modifier.width(8.dp))
+                IconButton(onClick = {
+                    val text = input.trim()
+                    if (text.isBlank() || sending) return@IconButton
+                    sending = true
+                    scope.launch {
+                        val res = TikwmRepository.postComment(videoUrl, video.id, text)
+                        if (res.isSuccess) {
+                            val uname = AuthRepository.username ?: AuthRepository.userEmail?.substringBefore("@") ?: "user"
+                            comments = listOf(Comment("local_${System.currentTimeMillis()}", User("me","@$uname",uname,"https://i.pravatar.cc/150?img=3"), text, "0")) + comments
+                            input = ""
+                        }
+                        sending = false
+                    }
+                }, enabled = !sending) { Icon(Icons.Filled.Send, contentDescription = "Отправить") }
             }
         }
     }

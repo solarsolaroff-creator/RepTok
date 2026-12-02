@@ -1,6 +1,7 @@
 package com.example.soontok.data
 
 import com.example.soontok.BuildConfig
+import com.example.soontok.data.AuthRepository
 import com.example.soontok.data.ModSettings
 import com.example.soontok.model.Comment
 import com.example.soontok.model.User
@@ -10,6 +11,8 @@ import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
 import org.json.JSONObject
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -56,6 +59,22 @@ object TikwmRepository {
     suspend fun fetchComments(videoUrl: String, cursor: Int = 0, count: Int = 20): List<Comment> = withContext(Dispatchers.IO) {
         runCatching { commentsFromBackend(videoUrl, cursor, count) }.getOrElse {
             commentsFromTikwm(videoUrl, cursor, count)
+        }
+    }
+
+    suspend fun postComment(videoUrl: String, videoId: String, text: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "$backendUrl/v1/comments"
+            val body = org.json.JSONObject().put("url", videoUrl).put("video_id", videoId).put("text", text)
+                .toString().toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(url).post(body).header("Content-Type", "application/json")
+            if (backendKey.isNotBlank()) req.header("X-API-Key", backendKey)
+            val token = AuthRepository.accessToken
+            if (!token.isNullOrBlank()) req.header("Authorization", "Bearer $token")
+            client.newCall(req.build()).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) error(raw.ifBlank { "HTTP ${resp.code}" })
+            }
         }
     }
 

@@ -43,9 +43,8 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail: (String) -> Unit = {}) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail: (String) -> Unit = {}, onOpenRegion: () -> Unit = {}) {
     var showPasswordDialog by remember { mutableStateOf(false) }
-    var showRegionDialog by remember { mutableStateOf(false) }
     var showSessionDialog by remember { mutableStateOf(false) }
     var newPassword by remember { mutableStateOf("") }
     var sessionInput by remember { mutableStateOf(ModSettings.tiktokSessionId) }
@@ -91,7 +90,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { onOpenAuth() }) { NavRow(if (AuthRepository.isLoggedIn()) "Аккаунт: ${AuthRepository.userEmail ?: "вход выполнен"}" else "Войти / Регистрация", "Email, username, телефон") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { if (AuthRepository.isLoggedIn()) showPasswordDialog = true else onOpenAuth() }) { NavRow("Смена пароля", "Изменить пароль аккаунта") } }
             item { androidx.compose.foundation.layout.Box(Modifier.clickable { sessionInput = ModSettings.tiktokSessionId; showSessionDialog = true }) { NavRow("TikTok sessionid (неофициально)", when { ModSettings.tiktokSessionId.isBlank() -> "Вставить cookie sessionid"; ModSettings.tiktokUsername.isNotBlank() -> "Подключён: @${ModSettings.tiktokUsername}"; else -> "sessionid сохранён" }) } }
-            item { androidx.compose.foundation.layout.Box(Modifier.clickable { showRegionDialog = true }) { NavRow("Регион контента", "Текущий: ${ModSettings.region}") } }
+            item { androidx.compose.foundation.layout.Box(Modifier.clickable { onOpenRegion() }) { NavRow("Регион контента", "Текущий: ${ModSettings.region}") } }
             item { NavRow("Конфиденциальность", "Приватность аккаунта и контента") { onOpenDetail("privacy") } }
             item { NavRow("Безопасность и вход", "Устройства и активность") { onOpenDetail("security") } }
 
@@ -119,16 +118,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAuth: () -> Unit = {}, onOpenDetail
             text = { OutlinedTextField(newPassword, { newPassword = it }, label = { Text("Новый пароль") }, singleLine = true) },
             confirmButton = { TextButton(onClick = { scope.launch { val r = AuthRepository.updatePassword(newPassword); msg = r.fold({"Пароль обновлён"},{"Ошибка: ${it.message}"}); showPasswordDialog = false; newPassword = "" } }) { Text("Сохранить") } },
             dismissButton = { TextButton(onClick = { showPasswordDialog = false }) { Text("Отмена") } }
-        )
-    }
-    if (showRegionDialog) {
-        val regions = listOf("US","RU","KZ","UA","DE","BR","GB")
-        AlertDialog(
-            onDismissRequest = { showRegionDialog = false },
-            title = { Text("Регион контента") },
-            text = { Column { regions.forEach { r -> TextButton(onClick = { ModSettings.region = r; showRegionDialog = false }) { Text(if (r == ModSettings.region) "✓ $r" else r) } } } },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { showRegionDialog = false }) { Text("Закрыть") } }
         )
     }
     if (showSessionDialog) {

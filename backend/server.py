@@ -78,6 +78,17 @@ def init_db():
                 created_at INTEGER NOT NULL
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS comments (
+                id TEXT PRIMARY KEY,
+                video_id TEXT NOT NULL,
+                user_id TEXT,
+                username TEXT,
+                avatar TEXT,
+                text TEXT,
+                created_at INTEGER NOT NULL
+            )
+        """)
 
 
 def now_ts():
@@ -324,11 +335,32 @@ try{const r=await fetch(url,{headers:key?{'X-API-Key':key}:{}});const t=await r.
 
             if path == "/v1/comments":
                 url = query.get("url", [""])[0].strip()
-                if not url:
-                    return self._send(400, {"error": "url is required"})
-                cursor = query.get("cursor", ["0"])[0]
-                count = query.get("count", ["20"])[0]
-                data = upstream_post("/comment/list", {"url": url, "cursor": cursor, "count": count})
+                video_id = query.get("video_id", [""])[0].strip()
+                if not video_id and url:
+                    # extract id from .../video/<id>
+                    video_id = url.rstrip("/").split("/")[-1].split("?")[0]
+                local = []
+                if video_id:
+                    with db() as conn:
+                        rows = conn.execute("SELECT * FROM comments WHERE video_id=? ORDER BY created_at DESC LIMIT 50", (video_id,)).fetchall()
+                    for r in rows:
+                        local.append({
+                            "id": r["id"],
+                            "text": r["text"] or "",
+                            "digg_count": 0,
+                            "user": {"id": r["user_id"] or "", "unique_id": r["username"] or "user", "nickname": r["username"] or "User", "avatar": r["avatar"] or ""},
+                        })
+                data = {"code": 0, "data": {"comments": local}}
+                if url:
+                    try:
+                        upstream = upstream_post("/comment/list", {"url": url, "cursor": query.get("cursor", ["0"])[0], "count": query.get("count", ["20"])[0]})
+                        if isinstance(upstream, dict) and upstream.get("code") == 0:
+                            ucomments = ((upstream.get("data") or {}).get("comments") or [])
+                            data["data"]["comments"] = local + list(ucomments)
+                        elif not local:
+                            data = upstream
+                    except Exception:
+                        pass
                 return self._send(200, data)
 
             if path == "/v1/my/videos":
@@ -488,6 +520,22 @@ try{const r=await fetch(url,{headers:key?{'X-API-Key':key}:{}});const t=await r.
                         "author": {"unique_id": username, "nickname": username, "avatar": ""},
                         "digg_count": 0, "comment_count": 0, "share_count": 0, "region": region}
                 return self._send(200, {"ok": True, "status": "published", "job_id": job_id, "video": item})
+
+            if path == "/v1/comments":
+                text = str(body.get("text", "")).strip()
+                video_id = str(body.get("video_id", "")).strip()
+                url = str(body.get("url", "")).strip()
+                if not video_id and url:
+                    video_id = url.rstrip("/").split("/")[-1].split("?")[0]
+                if not video_id or not text:
+                    return self._send(400, {"error": "video_id/url and text required"})
+                username = user["username"] if user else str(body.get("username", "guest"))
+                uid = user["id"] if user else None
+                cid = secrets.token_hex(10)
+                with db() as conn:
+                    conn.execute("INSERT INTO comments(id,video_id,user_id,username,avatar,text,created_at) VALUES(?,?,?,?,?,?,?)",
+                                 (cid, video_id, uid, username, "", text, now_ts()))
+                return self._send(200, {"ok": True, "comment": {"id": cid, "video_id": video_id, "text": text, "user": {"unique_id": username, "nickname": username, "avatar": ""}, "digg_count": 0}})
 
             return self._send(404, {"error": "Not found"})
         except Exception as e:
