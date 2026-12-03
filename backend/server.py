@@ -330,6 +330,15 @@ try{const r=await fetch(url,{headers:key?{'X-API-Key':key}:{}});const t=await r.
                 data = upstream_post("/search", {"keywords": q, "cursor": cursor, "count": count})
                 return self._send(200, data)
 
+            if path == "/v1/search/users":
+                q = query.get("q", [""])[0].strip()
+                if not q:
+                    return self._send(400, {"error": "q is required"})
+                cursor = query.get("cursor", ["0"])[0]
+                count = query.get("count", ["20"])[0]
+                data = upstream_post("/user/search", {"keywords": q, "cursor": cursor, "count": count})
+                return self._send(200, data)
+
             if path == "/v1/video":
                 url = query.get("url", [""])[0].strip()
                 if not url:

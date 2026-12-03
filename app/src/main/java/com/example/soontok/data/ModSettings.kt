@@ -9,12 +9,14 @@ object ModSettings {
     private const val PREFS = "soontok_mod_settings"
     private const val KEY_TIKTOK_SESSION = "tiktok_session_id"
     private const val KEY_TIKTOK_USERNAME = "tiktok_username"
+    private const val KEY_VISUAL_VERIFIED = "visual_verified_users"
 
     fun init(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         tiktokSessionId = prefs.getString(KEY_TIKTOK_SESSION, "") ?: ""
         tiktokUsername = prefs.getString(KEY_TIKTOK_USERNAME, "") ?: ""
         useTikTokSession = tiktokSessionId.isNotBlank()
+        visualVerifiedUsers = prefs.getStringSet(KEY_VISUAL_VERIFIED, emptySet())?.toSet() ?: emptySet()
     }
 
     fun saveTikTokSession(context: Context, value: String, username: String = "") {
@@ -26,6 +28,21 @@ object ModSettings {
             .putString(KEY_TIKTOK_SESSION, tiktokSessionId)
             .putString(KEY_TIKTOK_USERNAME, tiktokUsername)
             .apply()
+    }
+
+    var visualVerifiedUsers by mutableStateOf<Set<String>>(emptySet())
+
+    fun isVisuallyVerified(id: String?, username: String?): Boolean {
+        val keys = listOfNotNull(id?.trim()?.lowercase()?.takeIf { it.isNotBlank() }, username?.trim()?.lowercase()?.takeIf { it.isNotBlank() })
+        return keys.any { it in visualVerifiedUsers }
+    }
+
+    fun toggleVisualVerified(context: Context, id: String?, username: String?) {
+        val key = username?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: id?.trim()?.lowercase()?.takeIf { it.isNotBlank() } ?: return
+        val next = visualVerifiedUsers.toMutableSet()
+        if (key in next) next.remove(key) else next.add(key)
+        visualVerifiedUsers = next
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(KEY_VISUAL_VERIFIED, next).apply()
     }
     var noAds by mutableStateOf(true)
     var hideWatermark by mutableStateOf(true)

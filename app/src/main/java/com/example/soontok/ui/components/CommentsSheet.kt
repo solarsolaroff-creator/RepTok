@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.soontok.data.AuthRepository
+import com.example.soontok.data.ModSettings
 import com.example.soontok.data.TikwmRepository
 import com.example.soontok.model.Comment
 import com.example.soontok.model.User
@@ -121,7 +123,11 @@ private fun CommentRow(comment: Comment) {
             modifier = Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(comment.user.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            val verified = comment.user.isVerified || ModSettings.isVisuallyVerified(comment.user.id, comment.user.username)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(comment.user.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                if (verified) { Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Color(0xFF1DA1F2), modifier = Modifier.size(14.dp)) }
+            }
             if (comment.text.isNotBlank()) {
                 Text(comment.text, style = MaterialTheme.typography.bodyMedium)
             }

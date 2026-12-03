@@ -10,8 +10,10 @@ import android.os.Environment
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Fullscreen
@@ -75,6 +78,7 @@ import com.example.soontok.model.Video
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VideoPage(
     video: Video,
@@ -159,12 +163,28 @@ fun VideoPage(
                     .weight(1f)
                     .padding(end = 12.dp, bottom = 8.dp)
             ) {
-                Text(
-                    text = video.author.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold
-                )
+                val authorVerified = video.author.isVerified || ModSettings.isVisuallyVerified(video.author.id, video.author.username)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            ModSettings.toggleVisualVerified(context, video.author.id, video.author.username)
+                            Toast.makeText(context, if (ModSettings.isVisuallyVerified(video.author.id, video.author.username)) "Визуальная галочка включена" else "Визуальная галочка выключена", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                ) {
+                    Text(
+                        text = video.author.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (authorVerified) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.Filled.CheckCircle, contentDescription = "Verified", tint = Color(0xFF1DA1F2), modifier = Modifier.size(18.dp))
+                    }
+                }
                 Text(
                     text = if (video.region.isNotBlank()) "${video.author.username} · ${video.region}" else video.author.username,
                     style = MaterialTheme.typography.bodyMedium,

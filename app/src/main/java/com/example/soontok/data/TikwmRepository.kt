@@ -56,6 +56,12 @@ object TikwmRepository {
         }
     }
 
+    suspend fun searchUsers(query: String, cursor: Int = 0, count: Int = 20): List<User> = withContext(Dispatchers.IO) {
+        runCatching { searchUsersFromBackend(query, cursor, count) }.getOrElse {
+            runCatching { searchUsersFromTikwm(query, cursor, count) }.getOrDefault(emptyList())
+        }
+    }
+
     suspend fun fetchComments(videoUrl: String, cursor: Int = 0, count: Int = 20): List<Comment> = withContext(Dispatchers.IO) {
         runCatching { commentsFromBackend(videoUrl, cursor, count) }.getOrElse {
             commentsFromTikwm(videoUrl, cursor, count)
@@ -102,6 +108,45 @@ object TikwmRepository {
         if (tikwmKey.isNotBlank()) body.add("key", tikwmKey)
         val json = postJson("https://www.tikwm.com/api/search", body.build())
         return parseSearch(json)
+    }
+
+    private fun searchUsersFromBackend(query: String, cursor: Int, count: Int): List<User> {
+        val url = "$backendUrl/v1/search/users?q=${enc(query)}&cursor=$cursor&count=$count"
+        val json = getJson(url, backendKey)
+        return parseUsers(json)
+    }
+
+    private fun searchUsersFromTikwm(query: String, cursor: Int, count: Int): List<User> {
+        val body = FormBody.Builder().add("keywords", query).add("cursor", cursor.toString()).add("count", count.toString())
+        if (tikwmKey.isNotBlank()) body.add("key", tikwmKey)
+        val json = postJson("https://www.tikwm.com/api/user/search", body.build())
+        return parseUsers(json)
+    }
+
+    private fun parseUsers(json: JSONObject): List<User> {
+        val data = json.optJSONObject("data") ?: JSONObject()
+        val arr = data.optJSONArray("user_list")
+            ?: data.optJSONArray("users")
+            ?: data.optJSONArray("data")
+            ?: json.optJSONArray("data")
+            ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val u = item.optJSONObject("user") ?: item.optJSONObject("user_info") ?: item
+                val uniqueId = u.optString("unique_id").ifBlank { u.optString("username") }.ifBlank { u.optString("sec_uid") }.ifBlank { "user$i" }
+                val verified = u.optBoolean("verified", false) || u.optBoolean("is_verified", false) || u.optInt("verified", 0) == 1 ||
+                    !u.optString("custom_verify").isNullOrBlank() || !u.optString("enterprise_verify_reason").isNullOrBlank()
+                val followers = maxOf(u.optLong("follower_count", -1L), u.optLong("fans", -1L), u.optJSONObject("stats")?.optLong("followerCount", -1L) ?: -1L)
+                add(User(
+                    id = u.optString("id").ifBlank { u.optString("uid").ifBlank { uniqueId } },
+                    username = "@$uniqueId",
+                    displayName = u.optString("nickname").ifBlank { u.optString("display_name").ifBlank { uniqueId } },
+                    avatarUrl = u.optString("avatar").ifBlank { u.optString("avatar_thumb").ifBlank { u.optString("avatar_medium") } },
+                    isVerified = verified || (followers >= 100_000 && verified)
+                ))
+            }
+        }
     }
 
     private fun commentsFromBackend(videoUrl: String, cursor: Int, count: Int): List<Comment> {
@@ -240,13 +285,24 @@ object TikwmRepository {
             id = item.optString("video_id").ifBlank { item.optString("id") },
             videoUrl = videoUrl,
             coverUrl = item.optString("cover").ifBlank { item.optString("origin_cover") },
-            author = User(
-                id = authorObj?.optString("id").orEmpty(),
-                username = "@" + authorObj?.optString("unique_id").orEmpty().ifBlank { "unknown" },
-                displayName = authorObj?.optString("nickname").orEmpty().ifBlank { "Unknown" },
-                avatarUrl = authorObj?.optString("avatar").orEmpty(),
-                isVerified = false
-            ),
+            author = run {
+                val uniqueId = authorObj?.optString("unique_id").orEmpty().ifBlank { "unknown" }
+                val verified = authorObj?.optBoolean("verified", false) == true ||
+                    authorObj?.optBoolean("is_verified", false) == true ||
+                    authorObj?.optInt("verified", 0) == 1 ||
+                    !authorObj?.optString("custom_verify").isNullOrBlank() ||
+                    !authorObj?.optString("enterprise_verify_reason").isNullOrBlank()
+                val followers = authorObj?.optLong("follower_count", -1L) ?: -1L
+                val fans = authorObj?.optLong("fans", -1L) ?: -1L
+                val hasManyFollowers = maxOf(followers, fans) >= 100_000
+                User(
+                    id = authorObj?.optString("id").orEmpty(),
+                    username = "@$uniqueId",
+                    displayName = authorObj?.optString("nickname").orEmpty().ifBlank { "Unknown" },
+                    avatarUrl = authorObj?.optString("avatar").orEmpty(),
+                    isVerified = verified || hasManyFollowers && (authorObj?.optBoolean("verified", false) == true)
+                )
+            },
             description = item.optString("title").ifBlank { "Видео" },
             musicTitle = musicObj?.optString("title")?.takeIf { it.isNotBlank() } ?: "Оригинальный звук",
             likes = formatCount(item.optLong("digg_count")),
