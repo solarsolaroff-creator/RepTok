@@ -28,8 +28,8 @@ android {
         applicationId = "com.example.soontok"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (System.getenv("VERSION_CODE") ?: localProps.getProperty("VERSION_CODE") ?: "1").toInt()
+        versionName = (System.getenv("VERSION_NAME") ?: localProps.getProperty("VERSION_NAME") ?: "1.0.0")
 
         buildConfigField("String", "TIKWM_API_KEY", "\"${tikwmApiKey}\"")
         buildConfigField("String", "SOONTOK_BACKEND_URL", "\"${soontokBackendUrl}\"")

@@ -37,6 +37,15 @@ import com.example.soontok.ui.screens.AuthScreen
 import com.example.soontok.ui.screens.CreateScreen
 import com.example.soontok.data.AuthRepository
 import com.example.soontok.data.ModSettings
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import com.example.soontok.data.UpdateChecker
+import com.example.soontok.BuildConfig
 import com.example.soontok.ui.theme.SoonTokTheme
 
 class MainActivity : ComponentActivity() {
@@ -75,6 +84,23 @@ fun SoonTokApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val context = LocalContext.current
+    var updateInfo by remember { mutableStateOf<UpdateChecker.UpdateInfo?>(null) }
+
+    LaunchedEffect(Unit) {
+        updateInfo = UpdateChecker.check(BuildConfig.VERSION_NAME)
+    }
+
+    if (updateInfo != null) {
+        val info = updateInfo!!
+        AlertDialog(
+            onDismissRequest = { updateInfo = null },
+            title = { Text("Доступно обновление") },
+            text = { Text("Новая версия ${info.versionName} доступна.\n\n${info.notes.take(200)}") },
+            confirmButton = { TextButton(onClick = { UpdateChecker.openUpdate(context, info.apkUrl); updateInfo = null }) { Text("Обновить") } },
+            dismissButton = { TextButton(onClick = { updateInfo = null }) { Text("Позже") } }
+        )
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
