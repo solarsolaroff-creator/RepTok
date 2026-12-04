@@ -32,5 +32,4 @@ for dp,_,fns in os.walk(root):
             fixed += 1
 print(f"[+] Fixed {fixed} broken png files")
 PY
-"$OUT"
 echo "[+] Done"
