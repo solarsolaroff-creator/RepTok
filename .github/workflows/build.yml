@@ -1,0 +1,47 @@
+name: Build TikTokModCloud M3
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_name:
+        description: 'APK filename (must be available to workflow)'
+        required: false
+        default: 'tiktokmodcloud-46.4.3.apk'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install apktool
+        run: |
+          sudo apt-get update && sudo apt-get install -y wget zipalign apksigner
+          wget -q https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool -O /usr/local/bin/apktool
+          wget -q https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar -O /usr/local/bin/apktool.jar
+          chmod +x /usr/local/bin/apktool
+
+      - name: Decode APK
+        run: |
+          ./scripts/decode.sh "${{ github.event.inputs.apk_name }}"
+
+      - name: Apply M3 patch
+        run: |
+          ./scripts/apply_m3_patch.sh build/decoded
+
+      - name: Build APK
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+          ./scripts/build.sh build/decoded build/tiktokmodcloud-m3-unsigned.apk build/tiktokmodcloud-m3.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktokmodcloud-m3
+          path: build/tiktokmodcloud-m3.apk
