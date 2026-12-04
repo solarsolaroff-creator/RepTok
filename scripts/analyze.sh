@@ -10,7 +10,7 @@ grep -RIl "TikTok.Mod.Cloud" "$DIR" 2>/dev/null | head -200 > "$OUT/modcloud_ref
 grep -RIl "SettingContainerActivity\|NewSettingsFragment\|settings_entry" "$DIR/smali"* 2>/dev/null | head -200 > "$OUT/settings_files.txt" || true
 
 # Extract class names from mod files
-python3 - <<'PY'
+python3 - "$OUT" <<'PY'
 import os,glob,re,sys
 out=sys.argv[1]
 mod_files=set()
@@ -33,10 +33,9 @@ for f in sorted(mod_files):
 open(os.path.join(out,'mod_classes.txt'),'w').write('\n'.join(sorted(set(classes))))
 print(f"mod files: {len(mod_files)} classes: {len(set(classes))}")
 PY
-"$OUT"
 
 # sample strings
-python3 - <<'PY'
+python3 - "$OUT" <<'PY'
 import os,sys,re
 out=sys.argv[1]
 hits=[]
@@ -54,7 +53,6 @@ for p in open(os.path.join(out,'mod_files.txt')):
 open(os.path.join(out,'mod_strings.txt'),'w').write('\n'.join(sorted(set(hits))[:500]))
 print('strings:', len(set(hits)))
 PY
-"$OUT"
 
 echo "[+] Analysis written to $OUT"
 ls -la "$OUT"
