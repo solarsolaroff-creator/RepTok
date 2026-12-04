@@ -4,13 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       apk_name:
-        description: 'APK filename (must be available to workflow)'
+        description: 'APK filename'
         required: false
         default: 'tiktokmodcloud-46.4.3.apk'
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -26,6 +28,18 @@ jobs:
           wget -q https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool -O /usr/local/bin/apktool
           wget -q https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar -O /usr/local/bin/apktool.jar
           chmod +x /usr/local/bin/apktool
+
+      - name: Download original APK from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build
+          gh release download tiktokmodcloud-m3 -p "${{ github.event.inputs.apk_name }}" -D build || true
+          if [ ! -f "build/${{ github.event.inputs.apk_name }}" ]; then
+            echo "::error::APK not found. Upload ${{ github.event.inputs.apk_name }} to Release tag tiktokmodcloud-m3."
+            exit 1
+          fi
+          cp "build/${{ github.event.inputs.apk_name }}" ./
 
       - name: Decode APK
         run: |
