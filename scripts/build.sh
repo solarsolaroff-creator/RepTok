@@ -7,11 +7,17 @@ mkdir -p build
 echo "[*] Building..."
 apktool b "$DIR" -o "$OUT"
 if command -v zipalign >/dev/null 2>&1; then
+  echo "[*] Zipalign..."
   zipalign -f -p 4 "$OUT" "${OUT%.apk}-aligned.apk"
   mv "${OUT%.apk}-aligned.apk" "$OUT"
 fi
 if [ -f debug.keystore ]; then
-  apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$SIGNED" "$OUT"
+  echo "[*] Signing..."
+  apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
+    --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+    --out "$SIGNED" "$OUT"
+  echo "[*] Verifying..."
+  apksigner verify --verbose "$SIGNED" || true
   echo "[+] Signed: $SIGNED"
 else
   echo "[!] No debug.keystore, unsigned: $OUT"
