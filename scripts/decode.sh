@@ -40,7 +40,8 @@ p='build/decoded/AndroidManifest.xml'
 if os.path.exists(p):
     s=open(p,errors='ignore').read()
     # replace decimal @ references like @1325989888 (not @0x...)
-    s2=re.sub(r'"@(\d{5,})"', '"@0"', s)
+    # remove attributes with broken decimal resource refs
+    s2=re.sub(r'\s+[A-Za-z0-9_:.-]+="@\d{5,}"', '', s)
     if s2!=s:
         open(p,'w').write(s2)
         print('[+] Fixed numeric refs in manifest')
