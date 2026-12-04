@@ -1,0 +1,49 @@
+name: Analyze TikTokModCloud
+
+on:
+  workflow_dispatch:
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install apktool
+        run: |
+          sudo apt-get update && sudo apt-get install -y wget
+          wget -q https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool -O /usr/local/bin/apktool
+          wget -q https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar -O /usr/local/bin/apktool.jar
+          chmod +x /usr/local/bin/apktool
+
+      - name: Download original APK from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build
+          ASSET_ID=$(gh api repos/${{ github.repository }}/releases/468995668/assets --jq '.[] | select(.name=="tiktokmodcloud-46.4.3.apk") | .id')
+          curl -L -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ASSET_ID" \
+            -o "build/tiktokmodcloud-46.4.3.apk"
+
+      - name: Decode APK
+        run: |
+          ./scripts/decode.sh build/tiktokmodcloud-46.4.3.apk build/decoded
+
+      - name: Analyze
+        run: |
+          ./scripts/analyze.sh build/decoded build/analysis
+
+      - name: Upload analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-analysis
+          path: build/analysis/
