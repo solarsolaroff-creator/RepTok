@@ -39,9 +39,8 @@ import re, os
 p='build/decoded/AndroidManifest.xml'
 if os.path.exists(p):
     s=open(p,errors='ignore').read()
-    # replace decimal @ references like @1325989888 (not @0x...)
-    # remove attributes with broken decimal resource refs
-    s2=re.sub(r'\s+[A-Za-z0-9_:.-]+="@\d{5,}"', '', s)
+    # remove attributes with broken decimal resource refs like "@1325989888"
+    s2=re.sub(r'\s+[A-Za-z0-9_:.\-]+="@[0-9]{5,}"', '', s)
     if s2!=s:
         open(p,'w').write(s2)
         print('[+] Fixed numeric refs in manifest')
@@ -49,7 +48,7 @@ if os.path.exists(p):
         print('[*] No numeric refs to fix')
 PYM
 
-echo "[*] Fixing malformed XML files..." 
+echo "[*] Fixing malformed XML files..."
 python3 - <<'PY2'
 import os, xml.etree.ElementTree as ET
 root='build/decoded/res'
