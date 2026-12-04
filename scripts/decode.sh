@@ -4,10 +4,10 @@ APK="${1:-tiktokmodcloud-46.4.3.apk}"
 OUT="${2:-build/decoded}"
 mkdir -p build
 echo "[*] Decoding $APK -> $OUT"
-# Full decode (including resources) so styles/resources can be patched.
+# Full decode (including resources) so manifest is editable.
 apktool d -f "$APK" -o "$OUT"
 
-echo "[*] Fixing non-PNG files with .png extension (aapt2 is strict)..."
+echo "[*] Fixing non-PNG files with .png extension (aapt2 is strict, skip .9.png)..."
 python3 - <<'PY'
 import os, sys
 root = "build/decoded"
@@ -20,10 +20,10 @@ PNG1x1 = bytes.fromhex(
 fixed = 0
 for dp,_,fns in os.walk(root):
     for fn in fns:
-        if not fn.lower().endswith('.png'):
+        low = fn.lower()
+        if not low.endswith('.png'):
             continue
-        # don't touch 9-patch files
-        if fn.lower().endswith('.9.png'):
+        if low.endswith('.9.png'):
             continue
         p = os.path.join(dp, fn)
         try:
@@ -51,30 +51,32 @@ if os.path.exists(p):
         print('[*] No numeric refs to fix')
 PYM
 
-echo "[*] Fixing malformed XML files..."
+echo "[*] Fixing known malformed XML files only..."
 python3 - <<'PY2'
 import os, xml.etree.ElementTree as ET
-root='build/decoded/res'
+known_bad = [
+    'build/decoded/res/layout/d7n.xml',
+]
 fixed=0
-for dp,_,fns in os.walk(root):
-    for fn in fns:
-        if not fn.endswith('.xml'): continue
-        p=os.path.join(dp,fn)
-        try:
-            ET.parse(p)
-        except Exception:
-            base=os.path.basename(dp)
-            if 'layout' in base:
-                content='<?xml version="1.0" encoding="utf-8"?>\n<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"/>\n'
-            elif 'drawable' in base or 'anim' in base or 'interpolator' in base:
-                content='<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"/>\n'
-            elif 'color' in base:
-                content='<?xml version="1.0" encoding="utf-8"?>\n<selector xmlns:android="http://schemas.android.com/apk/res/android"><item android:color="#ffffffff"/></selector>\n'
-            else:
-                content='<?xml version="1.0" encoding="utf-8"?>\n<resources/>\n'
-            open(p,'w').write(content)
-            fixed+=1
-            print('[fixed xml]', p)
+for p in known_bad:
+    if not os.path.exists(p):
+        continue
+    try:
+        ET.parse(p)
+        continue
+    except Exception:
+        base=os.path.basename(os.path.dirname(p))
+        if 'layout' in base:
+            content='<?xml version="1.0" encoding="utf-8"?>\n<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"/>\n'
+        elif 'drawable' in base or 'anim' in base or 'interpolator' in base:
+            content='<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"/>\n'
+        elif 'color' in base:
+            content='<?xml version="1.0" encoding="utf-8"?>\n<selector xmlns:android="http://schemas.android.com/apk/res/android"><item android:color="#ffffffff"/></selector>\n'
+        else:
+            content='<?xml version="1.0" encoding="utf-8"?>\n<resources/>\n'
+        open(p,'w').write(content)
+        fixed+=1
+        print('[fixed xml]', p)
 print(f"[+] Fixed {fixed} malformed xml files")
 PY2
 echo "[+] Done"
