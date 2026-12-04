@@ -22,6 +22,9 @@ for dp,_,fns in os.walk(root):
     for fn in fns:
         if not fn.lower().endswith('.png'):
             continue
+        # don't touch 9-patch files
+        if fn.lower().endswith('.9.png'):
+            continue
         p = os.path.join(dp, fn)
         try:
             b = open(p,'rb').read(8)
