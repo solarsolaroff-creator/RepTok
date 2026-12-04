@@ -34,11 +34,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p build
-          gh release download tiktokmodcloud-m3 -p "${{ github.event.inputs.apk_name }}" -D build || true
-          if [ ! -f "build/${{ github.event.inputs.apk_name }}" ]; then
-            echo "::error::APK not found. Upload ${{ github.event.inputs.apk_name }} to Release tag tiktokmodcloud-m3."
+          ASSET_ID=$(gh api repos/${{ github.repository }}/releases/468995668/assets --jq '.[] | select(.name=="${{ github.event.inputs.apk_name }}") | .id')
+          if [ -z "$ASSET_ID" ]; then
+            echo "::error::APK not found. Upload ${{ github.event.inputs.apk_name }} to Release."
             exit 1
           fi
+          curl -L -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ASSET_ID" \
+            -o "build/${{ github.event.inputs.apk_name }}"
           cp "build/${{ github.event.inputs.apk_name }}" ./
 
       - name: Decode APK
