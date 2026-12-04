@@ -33,7 +33,22 @@ for dp,_,fns in os.walk(root):
 print(f"[+] Fixed {fixed} broken png files")
 PY
 
-echo "[*] Fixing malformed XML files..."
+echo "[*] Fixing broken numeric resource refs in manifest..."
+python3 - <<'PYM'
+import re, os
+p='build/decoded/AndroidManifest.xml'
+if os.path.exists(p):
+    s=open(p,errors='ignore').read()
+    # replace decimal @ references like @1325989888 (not @0x...)
+    s2=re.sub(r'"@(\d{5,})"', '"@0"', s)
+    if s2!=s:
+        open(p,'w').write(s2)
+        print('[+] Fixed numeric refs in manifest')
+    else:
+        print('[*] No numeric refs to fix')
+PYM
+
+echo "[*] Fixing malformed XML files..." 
 python3 - <<'PY2'
 import os, xml.etree.ElementTree as ET
 root='build/decoded/res'
